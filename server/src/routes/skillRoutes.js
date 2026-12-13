@@ -1,5 +1,7 @@
 const express = require('express');
 const {
+  search,
+  matches,
   listMine,
   createSkill,
   updateSkill,
@@ -30,6 +32,8 @@ const updateSkillSchema = {
 
 router.use(protect);
 
+router.get('/', search);
+router.get('/matches', matches);
 router.get('/mine', listMine);
 router.post('/', validate(createSkillSchema), createSkill);
 router.patch('/:id', validate(updateSkillSchema), updateSkill);

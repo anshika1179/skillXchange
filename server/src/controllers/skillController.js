@@ -2,6 +2,9 @@ const mongoose = require('mongoose');
 const Skill = require('../models/Skill');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
+const publicUser = require('../utils/publicUser');
+const { searchSkills, matchForUser } = require('../services/matchingService');
+const { priceForSkill } = require('../services/pricingService');
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const DURATIONS = [30, 60, 90, 120];
@@ -137,4 +140,48 @@ const deactivateSkill = asyncHandler(async (req, res) => {
   res.status(200).json({ skill });
 });
 
-module.exports = { listMine, createSkill, updateSkill, deactivateSkill };
+const search = asyncHandler(async (req, res) => {
+  const { q = '', category = '' } = req.query;
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+  const limit = req.query.limit === undefined ? 12 : Number(req.query.limit);
+
+  if (!Number.isInteger(page) || page < 1) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'page must be a positive integer');
+  }
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'limit must be an integer between 1 and 50');
+  }
+
+  const result = await searchSkills({ q, category, page, limit });
+  const items = result.skills.map((skill) => {
+    const teacher = skill.owner;
+    return {
+      skill: { ...skill, owner: teacher?._id || skill.owner },
+      teacher: publicUser(teacher),
+      price: priceForSkill(skill, teacher),
+    };
+  });
+
+  res.status(200).json({
+    items,
+    count: result.count,
+    page: result.page,
+    limit: result.limit,
+  });
+});
+
+const matches = asyncHandler(async (req, res) => {
+  const result = await matchForUser(req.user._id);
+  const items = result.skills.map((skill) => {
+    const teacher = skill.owner;
+    return {
+      skill: { ...skill, owner: teacher?._id || skill.owner },
+      teacher: publicUser(teacher),
+      price: priceForSkill(skill, teacher),
+    };
+  });
+
+  res.status(200).json({ items, count: result.count });
+});
+
+module.exports = { search, matches, listMine, createSkill, updateSkill, deactivateSkill };

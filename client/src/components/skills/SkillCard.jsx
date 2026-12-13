@@ -2,21 +2,33 @@ import Badge from '../common/Badge';
 import Button from '../common/Button';
 import { formatDuration } from '../../utils/format';
 
-export default function SkillCard({ skill, onEdit, onDeactivate }) {
-  const rupees = Math.round((skill.basePrice || 0) / 100);
+export default function SkillCard({ skill, teacher, price, onEdit, onDeactivate }) {
+  const basePaise = price?.basePrice ?? skill.basePrice ?? 0;
+  const effectivePaise = price?.effectivePrice ?? basePaise;
+  const isNewTeacher = Boolean(price?.isNewTeacher);
+  const isBoosted = effectivePaise < basePaise;
+
+  const baseRupees = Math.round(basePaise / 100);
+  const effectiveRupees = Math.round(effectivePaise / 100);
 
   return (
     <div className="rounded-card border border-charcoal/15 bg-offwhite p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-charcoal">{skill.name}</h3>
-          <p className="text-xs text-charcoal/60">{skill.category}</p>
+          <p className="text-xs text-charcoal/60">
+            {skill.category}
+            {teacher?.name ? ` · ${teacher.name}` : ''}
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {isNewTeacher && <Badge variant="accent">New teacher</Badge>}
           <Badge variant="charcoal">{skill.level}</Badge>
-          <Badge variant={skill.isActive ? 'accent' : 'muted'}>
-            {skill.isActive ? 'Active' : 'Inactive'}
-          </Badge>
+          {!teacher && (
+            <Badge variant={skill.isActive ? 'accent' : 'muted'}>
+              {skill.isActive ? 'Active' : 'Inactive'}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -25,9 +37,13 @@ export default function SkillCard({ skill, onEdit, onDeactivate }) {
       )}
 
       <div className="mt-4 flex items-center justify-between">
-        <p className="text-sm font-semibold text-charcoal">
-          ₹{rupees} · {formatDuration(skill.durationMinutes)}
-        </p>
+        <div className="flex items-baseline gap-2">
+          <span className="text-sm font-semibold text-charcoal">₹{effectiveRupees}</span>
+          {isBoosted && (
+            <span className="text-xs text-charcoal/50 line-through">₹{baseRupees}</span>
+          )}
+          <span className="text-xs text-charcoal/70">· {formatDuration(skill.durationMinutes)}</span>
+        </div>
 
         {(onEdit || onDeactivate) && (
           <div className="flex items-center gap-2">
