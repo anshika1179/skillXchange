@@ -1,10 +1,12 @@
 const mongoose = require('mongoose');
 const Payment = require('../models/Payment');
 const Session = require('../models/Session');
+const Discount = require('../models/Discount');
 const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const razorpayClient = require('../services/razorpayClient');
+const { bestActiveDiscount } = require('../services/pricingService');
 
 const createOrder = asyncHandler(async (req, res) => {
   const { sessionId } = req.body;
@@ -30,7 +32,15 @@ const createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'ALREADY_PAID', 'A paid payment already exists for this session');
   }
 
-  const amount = Math.max(0, session.basePrice - (session.boostApplied || 0) - (session.discountApplied || 0));
+  const afterBoost = Math.max(0, session.basePrice - (session.boostApplied || 0));
+  const discount = await bestActiveDiscount(req.user._id);
+  const discountAmount = discount ? Math.round((afterBoost * discount.percent) / 100) : 0;
+  const amount = Math.max(0, afterBoost - discountAmount);
+
+  if (discount) {
+    session.discountApplied = discountAmount;
+    await session.save();
+  }
 
   const order = await razorpayClient.createOrder({
     amount,
@@ -106,6 +116,15 @@ const verify = asyncHandler(async (req, res) => {
   session.status = 'confirmed';
   session.amountPaid = payment.amount;
   await session.save();
+
+  if (session.discountApplied > 0) {
+    const activeDiscount = await bestActiveDiscount(req.user._id);
+    if (activeDiscount) {
+      await Discount.findByIdAndUpdate(activeDiscount._id, {
+        $set: { status: 'used', usedOnSession: session._id },
+      });
+    }
+  }
 
   res.status(200).json({ session, payment });
 });

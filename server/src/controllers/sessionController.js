@@ -229,6 +229,42 @@ const cancelSession = asyncHandler(async (req, res) => {
   res.status(200).json({ session, refundAmount, payment });
 });
 
+const markAttendance = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  if (session.learner.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, 'FORBIDDEN', 'Only the learner can mark attendance');
+  }
+
+  if (session.status === 'completed' || session.learnerAttended) {
+    throw new ApiError(409, 'ALREADY_COMPLETED', 'Attendance already marked');
+  }
+
+  if (session.status !== 'confirmed') {
+    throw new ApiError(409, 'INVALID_STATE', 'Only confirmed sessions can be marked attended');
+  }
+
+  if (new Date(session.scheduledAt).getTime() > Date.now()) {
+    throw new ApiError(422, 'TOO_EARLY', 'Cannot mark attendance before the scheduled time');
+  }
+
+  session.learnerAttended = true;
+  session.status = 'completed';
+  await session.save();
+
+  await User.findByIdAndUpdate(session.teacher, { $inc: { sessionsTaught: 1 } });
+
+  res.status(200).json({ session });
+});
+
 module.exports = {
   buildSlots,
   expireStaleSessions,
@@ -236,4 +272,5 @@ module.exports = {
   listMine,
   getOne,
   cancelSession,
+  markAttendance,
 };

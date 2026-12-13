@@ -4,20 +4,24 @@ import PageShell from '../components/layout/PageShell';
 import Badge from '../components/common/Badge';
 import Spinner from '../components/common/Spinner';
 import SkillCard from '../components/skills/SkillCard';
+import RatingList from '../components/ratings/RatingList';
 import api from '../api/axios';
 
 export default function TeacherProfile() {
   const { id } = useParams();
   const [data, setData] = useState(null);
+  const [ratings, setRatings] = useState({ items: [], ratingAvg: 0, ratingCount: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
-    api
-      .get(`/users/${id}/public`)
-      .then((res) => {
-        if (active) setData(res.data);
+    Promise.all([api.get(`/users/${id}/public`), api.get(`/users/${id}/ratings`)])
+      .then(([pubRes, ratRes]) => {
+        if (active) {
+          setData(pubRes.data);
+          setRatings(ratRes.data);
+        }
       })
       .catch((err) => {
         if (active) setError(err.response?.data?.error?.message || 'Teacher not found');
@@ -68,9 +72,13 @@ export default function TeacherProfile() {
             </div>
           </section>
 
-          <section className="space-y-2">
+          <section className="space-y-3">
             <h2 className="text-lg font-semibold text-charcoal">Ratings</h2>
-            <p className="text-sm text-charcoal/70">Verified learner reviews will appear here.</p>
+            <RatingList
+              items={ratings.items}
+              ratingAvg={ratings.ratingAvg}
+              ratingCount={ratings.ratingCount}
+            />
           </section>
         </div>
       )}

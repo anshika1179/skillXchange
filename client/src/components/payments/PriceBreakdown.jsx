@@ -1,6 +1,12 @@
 import { formatINR } from '../../utils/money';
 
-export default function PriceBreakdown({ basePrice = 0, boostAmount = 0, discountAmount = 0, total }) {
+export default function PriceBreakdown({
+  basePrice = 0,
+  boostAmount = 0,
+  discountAmount = 0,
+  discountPercent = 0,
+  total,
+}) {
   const finalTotal = total ?? Math.max(0, basePrice - boostAmount - discountAmount);
 
   return (
@@ -19,7 +25,7 @@ export default function PriceBreakdown({ basePrice = 0, boostAmount = 0, discoun
 
       {discountAmount > 0 && (
         <div className="flex justify-between text-charcoal/80">
-          <span>Learner discount</span>
+          <span>Learner discount{discountPercent ? ` (${discountPercent}%)` : ''}</span>
           <span>-{formatINR(discountAmount)}</span>
         </div>
       )}
