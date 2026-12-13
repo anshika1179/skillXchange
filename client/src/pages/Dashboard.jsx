@@ -1,9 +1,26 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 import useAuth from '../hooks/useAuth';
+import api from '../api/axios';
+import { formatINR } from '../utils/money';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const [earnings, setEarnings] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/users/me/earnings')
+      .then((res) => {
+        if (active) setEarnings(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <PageShell>
@@ -14,6 +31,16 @@ export default function Dashboard() {
             Manage your skills, discover peers, and track your sessions.
           </p>
         </div>
+
+        {earnings && (
+          <div className="rounded-card border border-charcoal/15 bg-offwhite p-5">
+            <h2 className="text-base font-semibold text-charcoal">Teacher earnings</h2>
+            <div className="mt-2 flex flex-wrap gap-6 text-sm text-charcoal/80">
+              <span>Sessions taught: {earnings.sessionsTaught}</span>
+              <span>Total payout: {formatINR(earnings.payoutTotal)}</span>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Link

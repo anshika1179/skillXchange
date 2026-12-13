@@ -83,7 +83,7 @@ export default function SessionDetail() {
     );
   }
 
-  const { session, teacher, learner, skill } = data;
+  const { session, teacher, learner, skill, payment } = data;
   const isTeacher = user?.id === teacher?.id;
   const otherPerson = isTeacher ? learner : teacher;
   const canCancel = session.status === 'pending_payment' || session.status === 'confirmed';
@@ -111,6 +111,19 @@ export default function SessionDetail() {
             </p>
           )}
         </div>
+
+        {isTeacher && payment && payment.status === 'paid' && (
+          <div className="space-y-1 rounded-card border border-charcoal/15 p-4 text-sm text-charcoal/80">
+            <p className="font-semibold text-charcoal">Earnings breakdown</p>
+            <p>Amount paid: {formatINR(payment.amount)}</p>
+            <p>
+              Platform commission ({payment.commissionRate}%): {formatINR(payment.commissionAmount)}
+            </p>
+            <p className="font-semibold text-charcoal">
+              Your payout: {formatINR(payment.teacherPayout)}
+            </p>
+          </div>
+        )}
 
         {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
 

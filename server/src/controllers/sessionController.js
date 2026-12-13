@@ -7,7 +7,7 @@ const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
-const { priceForSkill } = require('../services/pricingService');
+const { priceForSkill, quote } = require('../services/pricingService');
 const { zonedDateTimeToUtc } = require('../utils/time');
 const { refundForCancellation } = require('../services/refundService');
 const razorpayClient = require('../services/razorpayClient');
@@ -90,7 +90,7 @@ const createSession = asyncHandler(async (req, res) => {
   }
 
   const teacher = await User.findById(skill.owner);
-  const price = priceForSkill(skill, teacher);
+  const price = await quote({ skill, teacher, learner: req.user });
 
   let session;
   try {
@@ -103,6 +103,8 @@ const createSession = asyncHandler(async (req, res) => {
       status: 'pending_payment',
       basePrice: skill.basePrice,
       boostApplied: price.boostAmount,
+      discountApplied: price.discountAmount || null,
+      appliedDiscountId: price.discountId || null,
       slotHeld: true,
     });
   } catch (err) {

@@ -52,6 +52,11 @@ export default function TeacherProfile() {
             <p className="mt-2 text-sm text-offwhite/80">
               Rating: {data.user.ratingAvg ? data.user.ratingAvg.toFixed(1) : 'No ratings yet'} ({data.user.ratingCount} reviews)
             </p>
+            {data.priceSummary?.isNewTeacher && (
+              <p className="mt-1 text-xs text-offwhite/75">
+                Introductory price: reduced by 20% while this teacher is new, and the teacher keeps the full amount.
+              </p>
+            )}
             {data.user.bio && <p className="mt-3 max-w-2xl text-sm text-offwhite/90">{data.user.bio}</p>}
           </section>
 

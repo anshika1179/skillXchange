@@ -47,8 +47,18 @@ async function bestActiveDiscount(userId) {
     .lean();
 }
 
+async function quote({ skill, teacher, learner }) {
+  const discount = learner ? await bestActiveDiscount(learner._id || learner) : null;
+  const breakdown = priceForSkill(skill, teacher, discount);
+  return {
+    ...breakdown,
+    discountId: discount ? discount._id : null,
+  };
+}
+
 module.exports = {
   priceForSkill,
   issueDiscountForRating,
   bestActiveDiscount,
+  quote,
 };

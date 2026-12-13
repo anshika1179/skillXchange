@@ -2,11 +2,13 @@ const mongoose = require('mongoose');
 const Payment = require('../models/Payment');
 const Session = require('../models/Session');
 const Discount = require('../models/Discount');
+const User = require('../models/User');
 const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const razorpayClient = require('../services/razorpayClient');
 const { bestActiveDiscount } = require('../services/pricingService');
+const { splitPayment } = require('../services/commissionService');
 
 const createOrder = asyncHandler(async (req, res) => {
   const { sessionId } = req.body;
@@ -33,14 +35,17 @@ const createOrder = asyncHandler(async (req, res) => {
   }
 
   const afterBoost = Math.max(0, session.basePrice - (session.boostApplied || 0));
-  const discount = await bestActiveDiscount(req.user._id);
-  const discountAmount = discount ? Math.round((afterBoost * discount.percent) / 100) : 0;
-  const amount = Math.max(0, afterBoost - discountAmount);
-
-  if (discount) {
-    session.discountApplied = discountAmount;
-    await session.save();
+  let discountAmount = session.discountApplied || 0;
+  if (!session.appliedDiscountId) {
+    const discount = await bestActiveDiscount(req.user._id);
+    if (discount) {
+      discountAmount = Math.round((afterBoost * discount.percent) / 100);
+      session.discountApplied = discountAmount;
+      session.appliedDiscountId = discount._id;
+      await session.save();
+    }
   }
+  const amount = Math.max(0, afterBoost - discountAmount);
 
   const order = await razorpayClient.createOrder({
     amount,
@@ -100,13 +105,19 @@ const verify = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'NOT_FOUND', 'Session not found');
   }
 
-  // Commission is added in Task 9; for Task 6 commission is 0 and teacherPayout equals amount.
+  const teacher = await User.findById(session.teacher).lean();
+  const split = splitPayment({
+    amount: payment.amount,
+    teacher,
+    boostApplied: session.boostApplied,
+  });
+
   payment.paymentId = paymentId;
   payment.signatureVerified = true;
   payment.status = 'paid';
-  payment.commissionRate = 0;
-  payment.commissionAmount = 0;
-  payment.teacherPayout = payment.amount;
+  payment.commissionRate = split.commissionRate;
+  payment.commissionAmount = split.commissionAmount;
+  payment.teacherPayout = split.teacherPayout;
   await payment.save();
 
   if (session.status !== 'pending_payment') {
@@ -117,13 +128,11 @@ const verify = asyncHandler(async (req, res) => {
   session.amountPaid = payment.amount;
   await session.save();
 
-  if (session.discountApplied > 0) {
-    const activeDiscount = await bestActiveDiscount(req.user._id);
-    if (activeDiscount) {
-      await Discount.findByIdAndUpdate(activeDiscount._id, {
-        $set: { status: 'used', usedOnSession: session._id },
-      });
-    }
+  if (session.appliedDiscountId) {
+    await Discount.findOneAndUpdate(
+      { _id: session.appliedDiscountId, status: 'active' },
+      { $set: { status: 'used', usedOnSession: session._id } }
+    );
   }
 
   res.status(200).json({ session, payment });
@@ -153,4 +162,25 @@ const getSessionPayment = asyncHandler(async (req, res) => {
   res.status(200).json({ payment });
 });
 
-module.exports = { createOrder, verify, getSessionPayment };
+const earningsSummary = asyncHandler(async (req, res) => {
+  const teacherSessions = await Session.find({ teacher: req.user._id }).select('_id').lean();
+  const sessionIds = teacherSessions.map((s) => s._id);
+
+  const payments = await Payment.find({
+    session: { $in: sessionIds },
+    status: 'paid',
+  }).lean();
+
+  const grossPaid = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+  const commissionTotal = payments.reduce((sum, p) => sum + (p.commissionAmount || 0), 0);
+  const payoutTotal = payments.reduce((sum, p) => sum + (p.teacherPayout || 0), 0);
+
+  res.status(200).json({
+    sessionsTaught: req.user.sessionsTaught || 0,
+    grossPaid,
+    commissionTotal,
+    payoutTotal,
+  });
+});
+
+module.exports = { createOrder, verify, getSessionPayment, earningsSummary };

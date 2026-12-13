@@ -51,6 +51,11 @@ const sessionSchema = new mongoose.Schema({
     type: Number,
     default: null,
   },
+  appliedDiscountId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Discount',
+    default: null,
+  },
   amountPaid: {
     type: Number,
     default: 0,
