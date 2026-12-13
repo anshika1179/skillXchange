@@ -1,6 +1,8 @@
 const express = require('express');
 const env = require('../config/env');
 const authRoutes = require('./authRoutes');
+const userRoutes = require('./userRoutes');
+const skillRoutes = require('./skillRoutes');
 
 const router = express.Router();
 
@@ -13,5 +15,7 @@ router.get('/health', (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/skills', skillRoutes);
 
 module.exports = router;
