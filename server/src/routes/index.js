@@ -5,6 +5,7 @@ const userRoutes = require('./userRoutes');
 const skillRoutes = require('./skillRoutes');
 const sessionRoutes = require('./sessionRoutes');
 const paymentRoutes = require('./paymentRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
@@ -21,5 +22,6 @@ router.use('/users', userRoutes);
 router.use('/skills', skillRoutes);
 router.use('/sessions', sessionRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/admin', adminRoutes);
 
 module.exports = router;

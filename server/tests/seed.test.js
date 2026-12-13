@@ -38,7 +38,7 @@ describe('Seed idempotency and end-to-end happy path', () => {
     await seed();
     await seed();
 
-    expect(await User.countDocuments({})).toBe(6);
+    expect(await User.countDocuments({})).toBe(7);
     expect(await Skill.countDocuments({})).toBe(8);
     expect(await Session.countDocuments({})).toBe(7);
     expect(await Payment.countDocuments({})).toBe(5);

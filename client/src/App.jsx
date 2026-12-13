@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './routes/ProtectedRoute';
+import AdminRoute from './routes/AdminRoute';
 import Home from './pages/Home';
 import Register from './pages/Register';
 import Login from './pages/Login';
@@ -11,6 +12,7 @@ import TeacherProfile from './pages/TeacherProfile';
 import BookSession from './pages/BookSession';
 import Sessions from './pages/Sessions';
 import SessionDetail from './pages/SessionDetail';
+import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -75,6 +77,14 @@ export default function App() {
               <ProtectedRoute>
                 <SessionDetail />
               </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <Admin />
+              </AdminRoute>
             }
           />
           <Route path="*" element={<NotFound />} />

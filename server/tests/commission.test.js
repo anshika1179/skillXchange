@@ -7,6 +7,8 @@ describe('Commission and new teacher boost', () => {
     expect(res).toEqual({
       commissionRate: 0,
       commissionAmount: 0,
+      platformFeePercent: 100,
+      platformFeeAmount: 0,
       teacherPayout: 16000,
     });
   });
@@ -16,6 +18,8 @@ describe('Commission and new teacher boost', () => {
     expect(res).toEqual({
       commissionRate: 10,
       commissionAmount: 2000,
+      platformFeePercent: 100,
+      platformFeeAmount: 2000,
       teacherPayout: 18000,
     });
   });

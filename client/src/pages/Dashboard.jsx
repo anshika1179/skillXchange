@@ -26,10 +26,22 @@ export default function Dashboard() {
     <PageShell>
       <div className="space-y-6">
         <div className="rounded-card bg-charcoal px-6 py-6 text-offwhite">
-          <h1 className="text-2xl font-semibold">Welcome, {user?.name}</h1>
-          <p className="mt-1 text-sm text-offwhite/80">
-            Manage your skills, discover peers, and track your sessions.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold">Welcome, {user?.name}</h1>
+              <p className="mt-1 text-sm text-offwhite/80">
+                Manage your skills, discover peers, and track your sessions.
+              </p>
+            </div>
+            {user?.role === 'admin' && (
+              <Link
+                to="/admin"
+                className="rounded-control bg-accent px-4 py-2 text-xs font-semibold text-offwhite hover:opacity-90"
+              >
+                Admin Panel
+              </Link>
+            )}
+          </div>
         </div>
 
         {earnings && (

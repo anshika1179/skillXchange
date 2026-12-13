@@ -1,7 +1,7 @@
-const settings = require('../config/settings');
+const defaultSettings = require('../config/settings');
 const Discount = require('../models/Discount');
 
-function priceForSkill(skill, teacher, discount = null) {
+function priceForSkill(skill, teacher, discount = null, settings = defaultSettings) {
   const basePrice = skill.basePrice;
   const isNewTeacher = Boolean(teacher && teacher.ratingCount === 0);
   const boostPercent = isNewTeacher ? settings.newTeacherBoostPercent : 0;
@@ -23,7 +23,7 @@ function priceForSkill(skill, teacher, discount = null) {
   };
 }
 
-async function issueDiscountForRating({ userId, ratingId, score }) {
+async function issueDiscountForRating({ userId, ratingId, score, settings = defaultSettings }) {
   const percent = settings.discountByScore[score] || 2;
   const expiresAt = new Date(Date.now() + settings.discountValidDays * 24 * 60 * 60 * 1000);
 
@@ -47,9 +47,9 @@ async function bestActiveDiscount(userId) {
     .lean();
 }
 
-async function quote({ skill, teacher, learner }) {
+async function quote({ skill, teacher, learner, settings = defaultSettings }) {
   const discount = learner ? await bestActiveDiscount(learner._id || learner) : null;
-  const breakdown = priceForSkill(skill, teacher, discount);
+  const breakdown = priceForSkill(skill, teacher, discount, settings);
   return {
     ...breakdown,
     discountId: discount ? discount._id : null,

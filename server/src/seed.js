@@ -5,17 +5,70 @@ const Session = require('./models/Session');
 const Payment = require('./models/Payment');
 const Rating = require('./models/Rating');
 const Discount = require('./models/Discount');
+const Settings = require('./models/Settings');
+const AuditLog = require('./models/AuditLog');
 
 const DEMO_PASSWORD = 'password123';
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to run seed in production');
+  }
+
   await Promise.all([
+    AuditLog.deleteMany({}),
+    Settings.deleteMany({}),
     Discount.deleteMany({}),
     Rating.deleteMany({}),
     Payment.deleteMany({}),
     Session.deleteMany({}),
     Skill.deleteMany({}),
     User.deleteMany({}),
+  ]);
+
+  const admin = await User.create({
+    name: 'Admin User',
+    email: 'admin@college.edu',
+    passwordHash: DEMO_PASSWORD,
+    bio: 'Platform administrator.',
+    role: 'admin',
+  });
+
+  await Settings.create({
+    key: 'global',
+    commissionRate: 10,
+    newTeacherBoostPercent: 20,
+    discountValidDays: 30,
+    discountByScore: { 5: 5, 4: 4, 3: 3, 2: 2, 1: 2 },
+    platformFeePercent: 100,
+    updatedBy: admin._id,
+  });
+
+  await AuditLog.create([
+    {
+      actor: admin._id,
+      actorName: admin.name,
+      action: 'settings.update',
+      entity: 'Settings',
+      changes: [{ field: 'commissionRate', from: 8, to: 10 }],
+      ip: '127.0.0.1',
+    },
+    {
+      actor: admin._id,
+      actorName: admin.name,
+      action: 'settings.update',
+      entity: 'Settings',
+      changes: [{ field: 'newTeacherBoostPercent', from: 15, to: 20 }],
+      ip: '127.0.0.1',
+    },
+    {
+      actor: admin._id,
+      actorName: admin.name,
+      action: 'settings.update',
+      entity: 'Settings',
+      changes: [{ field: 'platformFeePercent', from: 80, to: 100 }],
+      ip: '127.0.0.1',
+    },
   ]);
 
   // 6 students
@@ -390,6 +443,15 @@ async function seed() {
 }
 
 if (require.main === module) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('Refusing to run seed when NODE_ENV=production');
+    process.exit(1);
+  }
+  if (!process.argv.includes('--yes')) {
+    console.warn('WARNING: This will wipe all existing data in the database.');
+    console.warn('Re-run with --yes to confirm: npm run seed -- --yes');
+    process.exit(1);
+  }
   connectDb()
     .then(() => seed())
     .then((summary) => {

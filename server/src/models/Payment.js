@@ -55,6 +55,14 @@ const paymentSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  platformFeePercent: {
+    type: Number,
+    default: 100,
+  },
+  platformFeeAmount: {
+    type: Number,
+    default: 0,
+  },
   teacherPayout: {
     type: Number,
     default: 0,

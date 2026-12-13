@@ -6,6 +6,7 @@ const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { issueDiscountForRating } = require('../services/pricingService');
+const { loadSettings } = require('../config/settings');
 
 const createRating = asyncHandler(async (req, res) => {
   const { id } = req.params;
@@ -75,10 +76,12 @@ const createRating = asyncHandler(async (req, res) => {
     { new: true }
   );
 
+  const settings = await loadSettings();
   const discount = await issueDiscountForRating({
     userId: req.user._id,
     ratingId: rating._id,
     score,
+    settings,
   });
 
   res.status(201).json({

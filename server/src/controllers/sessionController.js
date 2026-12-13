@@ -8,6 +8,7 @@ const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { priceForSkill, quote } = require('../services/pricingService');
+const { loadSettings } = require('../config/settings');
 const { zonedDateTimeToUtc } = require('../utils/time');
 const { refundForCancellation } = require('../services/refundService');
 const razorpayClient = require('../services/razorpayClient');
@@ -89,8 +90,11 @@ const createSession = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'SLOT_TAKEN', 'That slot is already held');
   }
 
-  const teacher = await User.findById(skill.owner);
-  const price = await quote({ skill, teacher, learner: req.user });
+  const [teacher, settings] = await Promise.all([
+    User.findById(skill.owner),
+    loadSettings(),
+  ]);
+  const price = await quote({ skill, teacher, learner: req.user, settings });
 
   let session;
   try {

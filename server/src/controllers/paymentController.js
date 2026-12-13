@@ -9,6 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const razorpayClient = require('../services/razorpayClient');
 const { bestActiveDiscount } = require('../services/pricingService');
 const { splitPayment } = require('../services/commissionService');
+const { loadSettings } = require('../config/settings');
 
 const createOrder = asyncHandler(async (req, res) => {
   const { sessionId } = req.body;
@@ -105,11 +106,14 @@ const verify = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'NOT_FOUND', 'Session not found');
   }
 
-  const teacher = await User.findById(session.teacher).lean();
+  const [teacher, settings] = await Promise.all([
+    User.findById(session.teacher).lean(),
+    loadSettings(),
+  ]);
   const split = splitPayment({
     amount: payment.amount,
     teacher,
-    boostApplied: session.boostApplied,
+    settings,
   });
 
   payment.paymentId = paymentId;
@@ -117,6 +121,8 @@ const verify = asyncHandler(async (req, res) => {
   payment.status = 'paid';
   payment.commissionRate = split.commissionRate;
   payment.commissionAmount = split.commissionAmount;
+  payment.platformFeePercent = split.platformFeePercent;
+  payment.platformFeeAmount = split.platformFeeAmount;
   payment.teacherPayout = split.teacherPayout;
   await payment.save();
 
