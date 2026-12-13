@@ -8,7 +8,7 @@ const errorHandler = require('./middleware/error');
 const app = express();
 
 app.use(cors({ origin: env.clientOrigin }));
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 app.use('/api', routes);
 
