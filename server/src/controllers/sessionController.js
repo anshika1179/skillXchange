@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const Skill = require('../models/Skill');
 const User = require('../models/User');
+const Payment = require('../models/Payment');
 const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -156,10 +157,11 @@ const getOne = asyncHandler(async (req, res) => {
     throw new ApiError(403, 'FORBIDDEN', 'You are not a participant in this session');
   }
 
-  const [teacher, learner, skill] = await Promise.all([
+  const [teacher, learner, skill, payment] = await Promise.all([
     User.findById(session.teacher).lean(),
     User.findById(session.learner).lean(),
     Skill.findById(session.skill).lean(),
+    Payment.findOne({ session: session._id }).lean(),
   ]);
 
   res.status(200).json({
@@ -167,7 +169,7 @@ const getOne = asyncHandler(async (req, res) => {
     teacher: publicUser(teacher),
     learner: publicUser(learner),
     skill,
-    payment: null,
+    payment: payment || null,
   });
 });
 

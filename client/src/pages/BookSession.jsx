@@ -4,6 +4,8 @@ import PageShell from '../components/layout/PageShell';
 import Spinner from '../components/common/Spinner';
 import SlotPicker from '../components/sessions/SlotPicker';
 import BookingPanel from '../components/sessions/BookingPanel';
+import PriceBreakdown from '../components/payments/PriceBreakdown';
+import PayButton from '../components/payments/PayButton';
 import api from '../api/axios';
 
 export default function BookSession() {
@@ -79,13 +81,26 @@ export default function BookSession() {
         <p className="text-sm font-semibold text-charcoal">{error || 'Skill not found'}</p>
       ) : createdSession ? (
         <div className="mx-auto max-w-lg space-y-4 rounded-card border border-charcoal/20 bg-offwhite p-6">
-          <h1 className="text-xl font-semibold text-charcoal">Slot reserved (pending payment)</h1>
+          <h1 className="text-xl font-semibold text-charcoal">Complete your payment</h1>
           <p className="text-sm text-charcoal/80">
-            Your session is held in <span className="font-semibold">pending_payment</span>. Payment checkout will be connected next.
+            Your slot is held in <span className="font-semibold">pending_payment</span>.
           </p>
+          <PriceBreakdown
+            basePrice={createdSession.basePrice}
+            boostAmount={createdSession.boostApplied || 0}
+            discountAmount={createdSession.discountApplied || 0}
+          />
+          {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
+          <PayButton
+            sessionId={createdSession._id}
+            onError={setError}
+            onSuccess={() => {
+              window.location.assign(`/sessions`);
+            }}
+          />
           <Link
             to="/sessions"
-            className="inline-block rounded-control bg-accent px-4 py-2 text-sm font-semibold text-offwhite hover:opacity-90"
+            className="inline-block text-xs font-semibold text-charcoal underline"
           >
             View my sessions
           </Link>
