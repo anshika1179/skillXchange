@@ -450,6 +450,19 @@ Keeping these out is what makes the project finishable in one semester.
 
 ---
 
+## Demo accounts
+
+After running `npm run seed` in `server/`, these demo accounts are available (password for all: `password123`):
+
+| Role | Email | Password |
+|---|---|---|
+| Demo learner | `rohan@college.edu` | `password123` |
+| Rated teacher | `aarav@college.edu` | `password123` |
+| Rated teacher | `priya@college.edu` | `password123` |
+| New teacher (20% boost) | `kabir@college.edu` | `password123` |
+| New teacher (20% boost) | `meera@college.edu` | `password123` |
+| Dormant student | `diya@college.edu` | `password123` |
+
 ## Status
 
 Planning stage. No code yet. This README is the spec: the roadmap tasks, the data models and the business rules table are what the code will be built against.
