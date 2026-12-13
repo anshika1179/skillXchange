@@ -4,6 +4,7 @@ const app = require('../src/app');
 const User = require('../src/models/User');
 const Skill = require('../src/models/Skill');
 const Session = require('../src/models/Session');
+const { zonedDateTimeToUtc } = require('../src/utils/time');
 
 beforeAll(async () => {
   await startTestDb();
@@ -156,5 +157,10 @@ describe('Sessions and booking', () => {
       .send({ skillId: skillRes.body.skill._id, scheduledAt: slot });
     expect(second.status).toBe(409);
     expect(second.body.error.code).toBe('SLOT_TAKEN');
+  });
+
+  it('builds 09:00 IST as 03:30 UTC on that date', () => {
+    const utc = zonedDateTimeToUtc('2026-12-20', 9, 'Asia/Kolkata');
+    expect(utc.toISOString()).toBe('2026-12-20T03:30:00.000Z');
   });
 });

@@ -71,13 +71,20 @@ const sessionSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  slotHeld: {
+    type: Boolean,
+    default: true,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
   },
 });
 
-sessionSchema.index({ teacher: 1, scheduledAt: 1 });
+sessionSchema.index(
+  { teacher: 1, scheduledAt: 1 },
+  { unique: true, partialFilterExpression: { slotHeld: true } }
+);
 sessionSchema.index({ learner: 1, scheduledAt: -1 });
 
 module.exports = mongoose.model('Session', sessionSchema);

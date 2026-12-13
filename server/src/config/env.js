@@ -20,4 +20,5 @@ module.exports = {
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || '',
   unpaidSessionTtlMinutes: Number(process.env.UNPAID_SESSION_TTL_MINUTES) || 30,
+  slotTimezone: process.env.SLOT_TIMEZONE || 'Asia/Kolkata',
 };

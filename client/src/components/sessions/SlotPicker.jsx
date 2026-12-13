@@ -10,6 +10,7 @@ function getNext14Days() {
 
 function formatSlotTime(iso) {
   return new Date(iso).toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     hour: '2-digit',
     minute: '2-digit',
   });

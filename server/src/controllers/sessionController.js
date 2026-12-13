@@ -7,6 +7,7 @@ const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { priceForSkill } = require('../services/pricingService');
+const { zonedDateTimeToUtc } = require('../utils/time');
 
 const ACTIVE_HOLD_STATUSES = ['pending_payment', 'confirmed'];
 
@@ -14,15 +15,15 @@ async function expireStaleSessions() {
   const cutoff = new Date(Date.now() - env.unpaidSessionTtlMinutes * 60 * 1000);
   await Session.updateMany(
     { status: 'pending_payment', createdAt: { $lt: cutoff } },
-    { $set: { status: 'expired' } }
+    { $set: { status: 'expired', slotHeld: null } }
   );
 }
 
 async function buildSlots(teacherId, dateStr) {
   await expireStaleSessions();
 
-  const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
-  const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
+  const dayStart = zonedDateTimeToUtc(dateStr, 0, env.slotTimezone);
+  const dayEnd = new Date(zonedDateTimeToUtc(dateStr, 24, env.slotTimezone).getTime() - 1);
 
   const taken = await Session.find({
     teacher: teacherId,
@@ -37,7 +38,7 @@ async function buildSlots(teacherId, dateStr) {
   const slots = [];
 
   for (let hour = 9; hour < 21; hour += 1) {
-    const startAt = new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), dayStart.getUTCDate(), hour, 0, 0));
+    const startAt = zonedDateTimeToUtc(dateStr, hour, env.slotTimezone);
     const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
     const iso = startAt.toISOString();
     const available = startAt.getTime() > now && !takenSet.has(iso);
@@ -88,16 +89,25 @@ const createSession = asyncHandler(async (req, res) => {
   const teacher = await User.findById(skill.owner);
   const price = priceForSkill(skill, teacher);
 
-  const session = await Session.create({
-    teacher: skill.owner,
-    learner: req.user._id,
-    skill: skill._id,
-    scheduledAt: startDate,
-    durationMinutes: skill.durationMinutes,
-    status: 'pending_payment',
-    basePrice: skill.basePrice,
-    boostApplied: price.boostAmount,
-  });
+  let session;
+  try {
+    session = await Session.create({
+      teacher: skill.owner,
+      learner: req.user._id,
+      skill: skill._id,
+      scheduledAt: startDate,
+      durationMinutes: skill.durationMinutes,
+      status: 'pending_payment',
+      basePrice: skill.basePrice,
+      boostApplied: price.boostAmount,
+      slotHeld: true,
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new ApiError(409, 'SLOT_TAKEN', 'That slot is already held');
+    }
+    throw err;
+  }
 
   res.status(201).json({ session, price });
 });
