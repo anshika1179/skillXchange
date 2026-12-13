@@ -1,0 +1,16 @@
+:root {
+  --charcoal: #1C1C1C;
+  --offwhite: #F5F3EE;
+  --accent: #2F6F62;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+}
