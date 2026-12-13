@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Badge from '../common/Badge';
 import { formatDateTime } from '../../utils/format';
+import { formatINR } from '../../utils/money';
 
 function statusBadge(status) {
   if (status === 'confirmed') return <Badge variant="accent">confirmed</Badge>;
@@ -18,6 +19,11 @@ export default function SessionCard({ session, role }) {
           {session.skill?.name || 'Skill session'} · {otherPerson?.name || 'Student'}
         </p>
         <p className="text-xs text-charcoal/70">{formatDateTime(session.scheduledAt)}</p>
+        {session.refundAmount > 0 && (
+          <p className="text-xs font-semibold text-charcoal">
+            Refunded {formatINR(session.refundAmount)}
+          </p>
+        )}
       </div>
 
       <div className="flex items-center gap-3">

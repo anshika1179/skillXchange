@@ -9,6 +9,8 @@ const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { priceForSkill } = require('../services/pricingService');
 const { zonedDateTimeToUtc } = require('../utils/time');
+const { refundForCancellation } = require('../services/refundService');
+const razorpayClient = require('../services/razorpayClient');
 
 const ACTIVE_HOLD_STATUSES = ['pending_payment', 'confirmed'];
 
@@ -173,10 +175,65 @@ const getOne = asyncHandler(async (req, res) => {
   });
 });
 
+const cancelSession = asyncHandler(async (req, res) => {
+  await expireStaleSessions();
+
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const callerId = req.user._id.toString();
+  const isLearner = session.learner.toString() === callerId;
+  const isTeacher = session.teacher.toString() === callerId;
+
+  if (!isLearner && !isTeacher) {
+    throw new ApiError(403, 'FORBIDDEN', 'Only a participant can cancel this session');
+  }
+
+  if (session.status !== 'pending_payment' && session.status !== 'confirmed') {
+    throw new ApiError(409, 'INVALID_STATE', `Cannot cancel a session that is ${session.status}`);
+  }
+
+  const cancelledBy = isTeacher ? 'teacher' : 'learner';
+  let payment = null;
+  let refundAmount = 0;
+
+  if (session.status === 'confirmed') {
+    payment = await Payment.findOne({ session: session._id });
+    const calc = refundForCancellation({ session, payment, cancelledBy });
+    refundAmount = calc.refundAmount;
+
+    if (payment) {
+      if (payment.paymentId && refundAmount > 0) {
+        await razorpayClient.refundPayment({ paymentId: payment.paymentId, amount: refundAmount });
+      }
+      payment.refundAmount = refundAmount;
+      payment.status = calc.paymentStatus;
+      payment.teacherPayout = calc.teacherPayout;
+      await payment.save();
+    }
+  }
+
+  session.status = isTeacher ? 'cancelled_by_teacher' : 'cancelled_by_learner';
+  session.cancelledAt = new Date();
+  session.refundAmount = refundAmount;
+  session.slotHeld = null;
+  await session.save();
+
+  res.status(200).json({ session, refundAmount, payment });
+});
+
 module.exports = {
   buildSlots,
   expireStaleSessions,
   createSession,
   listMine,
   getOne,
+  cancelSession,
 };

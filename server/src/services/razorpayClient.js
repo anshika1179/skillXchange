@@ -41,4 +41,14 @@ function verifySignature({ orderId, paymentId, signature }) {
   return crypto.timingSafeEqual(a, b);
 }
 
-module.exports = { createOrder, verifySignature };
+async function refundPayment({ paymentId, amount }) {
+  try {
+    const client = getClient();
+    return await client.payments.refund(paymentId, { amount });
+  } catch (err) {
+    console.error('Razorpay refund call failed (continuing with local record):', err.message);
+    return null;
+  }
+}
+
+module.exports = { createOrder, verifySignature, refundPayment };

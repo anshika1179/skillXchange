@@ -99,6 +99,10 @@ const verify = asyncHandler(async (req, res) => {
   payment.teacherPayout = payment.amount;
   await payment.save();
 
+  if (session.status !== 'pending_payment') {
+    throw new ApiError(409, 'INVALID_STATE', 'Session is no longer pending payment');
+  }
+
   session.status = 'confirmed';
   session.amountPaid = payment.amount;
   await session.save();

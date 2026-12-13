@@ -10,6 +10,7 @@ import Search from './pages/Search';
 import TeacherProfile from './pages/TeacherProfile';
 import BookSession from './pages/BookSession';
 import Sessions from './pages/Sessions';
+import SessionDetail from './pages/SessionDetail';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -65,6 +66,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Sessions />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/sessions/:id"
+            element={
+              <ProtectedRoute>
+                <SessionDetail />
               </ProtectedRoute>
             }
           />
