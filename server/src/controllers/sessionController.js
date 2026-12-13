@@ -1,0 +1,170 @@
+const mongoose = require('mongoose');
+const Session = require('../models/Session');
+const Skill = require('../models/Skill');
+const User = require('../models/User');
+const env = require('../config/env');
+const ApiError = require('../utils/apiError');
+const asyncHandler = require('../utils/asyncHandler');
+const publicUser = require('../utils/publicUser');
+const { priceForSkill } = require('../services/pricingService');
+
+const ACTIVE_HOLD_STATUSES = ['pending_payment', 'confirmed'];
+
+async function expireStaleSessions() {
+  const cutoff = new Date(Date.now() - env.unpaidSessionTtlMinutes * 60 * 1000);
+  await Session.updateMany(
+    { status: 'pending_payment', createdAt: { $lt: cutoff } },
+    { $set: { status: 'expired' } }
+  );
+}
+
+async function buildSlots(teacherId, dateStr) {
+  await expireStaleSessions();
+
+  const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
+  const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
+
+  const taken = await Session.find({
+    teacher: teacherId,
+    status: { $in: ACTIVE_HOLD_STATUSES },
+    scheduledAt: { $gte: dayStart, $lte: dayEnd },
+  })
+    .select('scheduledAt')
+    .lean();
+
+  const takenSet = new Set(taken.map((s) => new Date(s.scheduledAt).toISOString()));
+  const now = Date.now();
+  const slots = [];
+
+  for (let hour = 9; hour < 21; hour += 1) {
+    const startAt = new Date(Date.UTC(dayStart.getUTCFullYear(), dayStart.getUTCMonth(), dayStart.getUTCDate(), hour, 0, 0));
+    const endAt = new Date(startAt.getTime() + 60 * 60 * 1000);
+    const iso = startAt.toISOString();
+    const available = startAt.getTime() > now && !takenSet.has(iso);
+    slots.push({ startAt: iso, endAt: endAt.toISOString(), available });
+  }
+
+  return slots;
+}
+
+const createSession = asyncHandler(async (req, res) => {
+  await expireStaleSessions();
+
+  const { skillId, scheduledAt } = req.body;
+  if (!mongoose.Types.ObjectId.isValid(skillId)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  const startDate = new Date(scheduledAt);
+  if (Number.isNaN(startDate.getTime())) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid scheduledAt date', {
+      scheduledAt: 'Invalid scheduledAt date',
+    });
+  }
+
+  if (startDate.getTime() <= Date.now()) {
+    throw new ApiError(422, 'PAST_SLOT', 'Scheduled time must be in the future');
+  }
+
+  const skill = await Skill.findById(skillId);
+  if (!skill || !skill.isActive) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  if (skill.owner.toString() === req.user._id.toString()) {
+    throw new ApiError(403, 'FORBIDDEN', 'You cannot book your own skill');
+  }
+
+  const conflict = await Session.findOne({
+    teacher: skill.owner,
+    scheduledAt: startDate,
+    status: { $in: ACTIVE_HOLD_STATUSES },
+  });
+
+  if (conflict) {
+    throw new ApiError(409, 'SLOT_TAKEN', 'That slot is already held');
+  }
+
+  const teacher = await User.findById(skill.owner);
+  const price = priceForSkill(skill, teacher);
+
+  const session = await Session.create({
+    teacher: skill.owner,
+    learner: req.user._id,
+    skill: skill._id,
+    scheduledAt: startDate,
+    durationMinutes: skill.durationMinutes,
+    status: 'pending_payment',
+    basePrice: skill.basePrice,
+    boostApplied: price.boostAmount,
+  });
+
+  res.status(201).json({ session, price });
+});
+
+const listMine = asyncHandler(async (req, res) => {
+  await expireStaleSessions();
+
+  const role = req.query.role || 'learner';
+  if (role !== 'learner' && role !== 'teacher') {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'role must be learner or teacher');
+  }
+
+  const filter = role === 'teacher' ? { teacher: req.user._id } : { learner: req.user._id };
+
+  const items = await Session.find(filter)
+    .sort({ scheduledAt: -1 })
+    .populate('teacher', 'name bio ratingAvg ratingCount sessionsTaught')
+    .populate('learner', 'name bio ratingAvg ratingCount sessionsTaught')
+    .populate('skill', 'name category level durationMinutes')
+    .lean();
+
+  const sanitized = items.map((s) => ({
+    ...s,
+    teacher: publicUser(s.teacher),
+    learner: publicUser(s.learner),
+  }));
+
+  res.status(200).json({ items: sanitized, count: sanitized.length });
+});
+
+const getOne = asyncHandler(async (req, res) => {
+  await expireStaleSessions();
+
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const session = await Session.findById(id).lean();
+  if (!session) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const callerId = req.user._id.toString();
+  if (session.teacher.toString() !== callerId && session.learner.toString() !== callerId) {
+    throw new ApiError(403, 'FORBIDDEN', 'You are not a participant in this session');
+  }
+
+  const [teacher, learner, skill] = await Promise.all([
+    User.findById(session.teacher).lean(),
+    User.findById(session.learner).lean(),
+    Skill.findById(session.skill).lean(),
+  ]);
+
+  res.status(200).json({
+    session,
+    teacher: publicUser(teacher),
+    learner: publicUser(learner),
+    skill,
+    payment: null,
+  });
+});
+
+module.exports = {
+  buildSlots,
+  expireStaleSessions,
+  createSession,
+  listMine,
+  getOne,
+};

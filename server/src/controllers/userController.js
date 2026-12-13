@@ -1,7 +1,10 @@
+const mongoose = require('mongoose');
 const Skill = require('../models/Skill');
+const User = require('../models/User');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
+const { priceForSkill } = require('../services/pricingService');
 
 const getMe = asyncHandler(async (req, res) => {
   const skills = await Skill.find({ owner: req.user._id }).sort({ createdAt: -1 });
@@ -53,4 +56,30 @@ const updateMe = asyncHandler(async (req, res) => {
   res.status(200).json({ user: publicUser.self(req.user) });
 });
 
-module.exports = { getMe, updateMe };
+const getPublicTeacher = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Teacher not found');
+  }
+
+  const user = await User.findById(id).lean();
+  if (!user) {
+    throw new ApiError(404, 'NOT_FOUND', 'Teacher not found');
+  }
+
+  const rawSkills = await Skill.find({ owner: user._id, isActive: true }).sort({ createdAt: -1 }).lean();
+  const skills = rawSkills.map((skill) => ({
+    skill,
+    price: priceForSkill(skill, user),
+  }));
+
+  res.status(200).json({
+    user: publicUser(user),
+    skills,
+    priceSummary: {
+      isNewTeacher: user.ratingCount === 0,
+    },
+  });
+});
+
+module.exports = { getMe, updateMe, getPublicTeacher };

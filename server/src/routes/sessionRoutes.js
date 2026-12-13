@@ -1,0 +1,19 @@
+const express = require('express');
+const { createSession, listMine, getOne } = require('../controllers/sessionController');
+const { protect } = require('../middleware/auth');
+const validate = require('../middleware/validate');
+
+const router = express.Router();
+
+const createSessionSchema = {
+  skillId: { required: true, type: 'string' },
+  scheduledAt: { required: true, type: 'string' },
+};
+
+router.use(protect);
+
+router.post('/', validate(createSessionSchema), createSession);
+router.get('/', listMine);
+router.get('/:id', getOne);
+
+module.exports = router;

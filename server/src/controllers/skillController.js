@@ -5,6 +5,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const publicUser = require('../utils/publicUser');
 const { searchSkills, matchForUser } = require('../services/matchingService');
 const { priceForSkill } = require('../services/pricingService');
+const { buildSlots } = require('./sessionController');
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'];
 const DURATIONS = [30, 60, 90, 120];
@@ -184,4 +185,66 @@ const matches = asyncHandler(async (req, res) => {
   res.status(200).json({ items, count: result.count });
 });
 
-module.exports = { search, matches, listMine, createSkill, updateSkill, deactivateSkill };
+const getOne = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  const skill = await Skill.findById(id)
+    .populate('owner', 'name bio ratingAvg ratingCount sessionsTaught')
+    .lean();
+
+  if (!skill || !skill.isActive) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  const teacher = skill.owner;
+  res.status(200).json({
+    skill: { ...skill, owner: teacher?._id || skill.owner },
+    teacher: publicUser(teacher),
+    price: priceForSkill(skill, teacher),
+  });
+});
+
+const getSlots = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { date } = req.query;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'date query param (YYYY-MM-DD) is required');
+  }
+
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid date');
+  }
+
+  const maxDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  if (parsed.getTime() > maxDate.getTime()) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Date cannot be more than 30 days ahead');
+  }
+
+  const skill = await Skill.findById(id).lean();
+  if (!skill || !skill.isActive) {
+    throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
+  }
+
+  const slots = await buildSlots(skill.owner, date);
+  res.status(200).json({ date, slots });
+});
+
+module.exports = {
+  search,
+  matches,
+  listMine,
+  getOne,
+  getSlots,
+  createSkill,
+  updateSkill,
+  deactivateSkill,
+};

@@ -3,6 +3,8 @@ const {
   search,
   matches,
   listMine,
+  getOne,
+  getSlots,
   createSkill,
   updateSkill,
   deactivateSkill,
@@ -35,6 +37,8 @@ router.use(protect);
 router.get('/', search);
 router.get('/matches', matches);
 router.get('/mine', listMine);
+router.get('/:id/slots', getSlots);
+router.get('/:id', getOne);
 router.post('/', validate(createSkillSchema), createSkill);
 router.patch('/:id', validate(updateSkillSchema), updateSkill);
 router.delete('/:id', deactivateSkill);

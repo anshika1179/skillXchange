@@ -1,5 +1,5 @@
 const express = require('express');
-const { getMe, updateMe } = require('../controllers/userController');
+const { getMe, updateMe, getPublicTeacher } = require('../controllers/userController');
 const { protect } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 
@@ -14,5 +14,6 @@ router.use(protect);
 
 router.get('/me', getMe);
 router.patch('/me', validate(updateMeSchema), updateMe);
+router.get('/:id/public', getPublicTeacher);
 
 module.exports = router;

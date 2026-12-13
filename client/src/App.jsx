@@ -7,6 +7,9 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import Search from './pages/Search';
+import TeacherProfile from './pages/TeacherProfile';
+import BookSession from './pages/BookSession';
+import Sessions from './pages/Sessions';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -38,6 +41,30 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Search />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teachers/:id"
+            element={
+              <ProtectedRoute>
+                <TeacherProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/book/:skillId"
+            element={
+              <ProtectedRoute>
+                <BookSession />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/sessions"
+            element={
+              <ProtectedRoute>
+                <Sessions />
               </ProtectedRoute>
             }
           />
