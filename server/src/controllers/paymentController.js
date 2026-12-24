@@ -106,6 +106,31 @@ const verify = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'NOT_FOUND', 'Session not found');
   }
 
+  if (session.status !== 'pending_payment') {
+    payment.paymentId = paymentId;
+    payment.signatureVerified = true;
+    payment.status = 'refunded';
+    payment.refundAmount = payment.amount;
+    payment.commissionRate = 0;
+    payment.commissionAmount = 0;
+    payment.platformFeePercent = 0;
+    payment.platformFeeAmount = 0;
+    payment.teacherPayout = 0;
+    await payment.save();
+
+    try {
+      await razorpayClient.refundPayment({ paymentId, amount: payment.amount });
+    } catch {
+      // refundPayment already logs and swallows gateway errors
+    }
+
+    throw new ApiError(
+      409,
+      'SESSION_NOT_CONFIRMABLE',
+      'This session can no longer be confirmed. Your payment has been refunded.'
+    );
+  }
+
   const [teacher, settings] = await Promise.all([
     User.findById(session.teacher).lean(),
     loadSettings(),
@@ -125,10 +150,6 @@ const verify = asyncHandler(async (req, res) => {
   payment.platformFeeAmount = split.platformFeeAmount;
   payment.teacherPayout = split.teacherPayout;
   await payment.save();
-
-  if (session.status !== 'pending_payment') {
-    throw new ApiError(409, 'INVALID_STATE', 'Session is no longer pending payment');
-  }
 
   session.status = 'confirmed';
   session.amountPaid = payment.amount;
