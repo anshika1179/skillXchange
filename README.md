@@ -37,6 +37,7 @@ SkillXchange solves both sides at once:
 | 7 | Privacy by design | No personal data or contact details of any user are shown or shared with anyone. |
 | 8 | Revenue model | The platform keeps a small commission from each paid session. |
 | 9 | Dual benefit | Teachers gain teaching experience for placements, learners prepare for their goals for less money. |
+| 10 | Student Subscription | A subscription-based option may be introduced to provide students with additional flexibility and benefits when booking future learning sessions. | 
 
 ---
 
