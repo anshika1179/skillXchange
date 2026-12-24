@@ -23,17 +23,22 @@ async function expireStaleSessions() {
   );
 }
 
-async function buildSlots(teacherId, dateStr) {
+async function buildSlots(teacherId, dateStr, excludeSessionId = null) {
   await expireStaleSessions();
 
   const dayStart = zonedDateTimeToUtc(dateStr, 0, env.slotTimezone);
   const dayEnd = new Date(zonedDateTimeToUtc(dateStr, 24, env.slotTimezone).getTime() - 1);
 
-  const taken = await Session.find({
+  const filter = {
     teacher: teacherId,
     status: { $in: ACTIVE_HOLD_STATUSES },
     scheduledAt: { $gte: dayStart, $lte: dayEnd },
-  })
+  };
+  if (excludeSessionId && mongoose.Types.ObjectId.isValid(excludeSessionId)) {
+    filter._id = { $ne: excludeSessionId };
+  }
+
+  const taken = await Session.find(filter)
     .select('scheduledAt')
     .lean();
 
@@ -271,6 +276,60 @@ const markAttendance = asyncHandler(async (req, res) => {
   res.status(200).json({ session });
 });
 
+const rescheduleSession = asyncHandler(async (req, res) => {
+  await expireStaleSessions();
+
+  const { id } = req.params;
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  const session = await Session.findById(id);
+  if (!session) {
+    throw new ApiError(404, 'NOT_FOUND', 'Session not found');
+  }
+
+  if (session.learner.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, 'FORBIDDEN', 'Only the learner can reschedule this session');
+  }
+
+  if (session.status !== 'confirmed') {
+    throw new ApiError(409, 'INVALID_STATE', `Cannot reschedule a session that is ${session.status}`);
+  }
+
+  const startDate = new Date(req.body.scheduledAt);
+  if (Number.isNaN(startDate.getTime())) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid scheduledAt date');
+  }
+
+  if (startDate.getTime() <= Date.now()) {
+    throw new ApiError(422, 'PAST_SLOT', 'Scheduled time must be in the future');
+  }
+
+  const conflict = await Session.findOne({
+    teacher: session.teacher,
+    scheduledAt: startDate,
+    status: { $in: ACTIVE_HOLD_STATUSES },
+    _id: { $ne: session._id },
+  });
+
+  if (conflict) {
+    throw new ApiError(409, 'SLOT_TAKEN', 'That slot is already held');
+  }
+
+  session.scheduledAt = startDate;
+  try {
+    await session.save();
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new ApiError(409, 'SLOT_TAKEN', 'That slot is already held');
+    }
+    throw err;
+  }
+
+  res.status(200).json({ session });
+});
+
 module.exports = {
   buildSlots,
   expireStaleSessions,
@@ -278,5 +337,6 @@ module.exports = {
   listMine,
   getOne,
   cancelSession,
+  rescheduleSession,
   markAttendance,
 };
