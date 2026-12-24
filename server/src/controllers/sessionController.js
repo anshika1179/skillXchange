@@ -3,6 +3,7 @@ const Session = require('../models/Session');
 const Skill = require('../models/Skill');
 const User = require('../models/User');
 const Payment = require('../models/Payment');
+const Discount = require('../models/Discount');
 const env = require('../config/env');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -236,6 +237,21 @@ const cancelSession = asyncHandler(async (req, res) => {
   session.refundAmount = refundAmount;
   session.slotHeld = null;
   await session.save();
+
+  if (session.appliedDiscountId) {
+    const discount = await Discount.findById(session.appliedDiscountId);
+    if (
+      discount &&
+      discount.status === 'used' &&
+      discount.usedOnSession &&
+      discount.usedOnSession.toString() === session._id.toString()
+    ) {
+      const isExpired = discount.expiresAt && new Date(discount.expiresAt).getTime() <= Date.now();
+      discount.status = isExpired ? 'expired' : 'active';
+      discount.usedOnSession = null;
+      await discount.save();
+    }
+  }
 
   res.status(200).json({ session, refundAmount, payment });
 });
