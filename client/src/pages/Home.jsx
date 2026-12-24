@@ -167,7 +167,11 @@ export default function Home() {
                 <Spinner />
               </div>
             ) : (
-              <div className="mt-10 flex snap-x gap-4 overflow-x-auto pb-2">
+              <div
+                className={`mt-10 flex snap-x gap-4 overflow-x-auto pb-2 ${
+                  featured.length < 4 ? 'justify-center' : ''
+                }`}
+              >
                 {featured.map((item) => {
                   const teacherId = item.teacher?.id || item.teacher?._id;
                   return (
@@ -212,14 +216,19 @@ export default function Home() {
                   <Link
                     key={`placeholder-${idx}`}
                     to="/register"
-                    className="flex aspect-[3/4] w-44 shrink-0 snap-start flex-col justify-between rounded-card border border-offwhite/20 bg-charcoal p-4 text-offwhite hover:opacity-95"
+                    className="flex aspect-[3/4] w-44 shrink-0 snap-start flex-col justify-between rounded-card border border-dashed border-charcoal/25 bg-transparent p-4 text-charcoal hover:border-charcoal/45"
                   >
                     <div className="flex justify-end">
-                      <span className="text-sm text-offwhite/70" aria-hidden="true">
-                        →
+                      <span className="text-base font-semibold text-charcoal/40" aria-hidden="true">
+                        +
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-offwhite/90">Be the first to teach</p>
+                    <div>
+                      <p className="text-sm font-semibold text-charcoal">Be the first to teach</p>
+                      <p className="mt-1 text-xs text-charcoal/60">
+                        Add a skill and get your first student
+                      </p>
+                    </div>
                   </Link>
                 ))}
               </div>
