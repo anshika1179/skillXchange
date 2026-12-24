@@ -209,7 +209,7 @@ const getOne = asyncHandler(async (req, res) => {
 
 const getSlots = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { date } = req.query;
+  const { date, excludeSession } = req.query;
 
   if (!mongoose.Types.ObjectId.isValid(id)) {
     throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
@@ -234,7 +234,9 @@ const getSlots = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'NOT_FOUND', 'Skill not found');
   }
 
-  const slots = await buildSlots(skill.owner, date);
+  const excludeId =
+    excludeSession && mongoose.Types.ObjectId.isValid(excludeSession) ? excludeSession : null;
+  const slots = await buildSlots(skill.owner, date, excludeId);
   res.status(200).json({ date, slots });
 });
 
