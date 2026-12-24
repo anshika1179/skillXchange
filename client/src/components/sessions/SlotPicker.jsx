@@ -1,11 +1,30 @@
+function formatISTDate(date) {
+  const parts = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find(p => p.type === 'year').value;
+  const month = parts.find(p => p.type === 'month').value;
+  const day = parts.find(p => p.type === 'day').value;
+
+  return `${year}-${month}-${day}`;
+}
+
+export function getTodayISTDate() {
+  return formatISTDate(new Date());
+}
+
 function getNext14Days() {
-  const days = [];
-  const today = new Date();
-  for (let i = 0; i < 14; i += 1) {
-    const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i));
-    days.push(d.toISOString().slice(0, 10));
-  }
-  return days;
+  const today = getTodayISTDate();
+  const [year, month, day] = today.split('-').map(Number);
+
+  return Array.from({ length: 14 }, (_, i) => {
+    const date = new Date(Date.UTC(year, month - 1, day + i, 12));
+    return formatISTDate(date);
+  });
 }
 
 function formatSlotTime(iso) {
