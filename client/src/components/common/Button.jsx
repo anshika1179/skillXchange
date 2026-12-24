@@ -1,8 +1,11 @@
+import { Link } from 'react-router-dom';
+
 export default function Button({
   children,
   variant = 'primary',
   loading = false,
   disabled = false,
+  to,
   className = '',
   ...props
 }) {
@@ -15,10 +18,20 @@ export default function Button({
     ghost: 'bg-transparent text-charcoal hover:bg-charcoal/5',
   };
 
+  const classes = `${base} ${variants[variant] || variants.primary} ${className}`;
+
+  if (to) {
+    return (
+      <Link to={to} className={classes} {...props}>
+        {children}
+      </Link>
+    );
+  }
+
   return (
     <button
       disabled={disabled || loading}
-      className={`${base} ${variants[variant] || variants.primary} ${className}`}
+      className={classes}
       {...props}
     >
       {loading ? 'Please wait...' : children}

@@ -1,8 +1,9 @@
+import { Link } from 'react-router-dom';
 import Badge from '../common/Badge';
 import Button from '../common/Button';
 import { formatDuration } from '../../utils/format';
 
-export default function SkillCard({ skill, teacher, price, onEdit, onDeactivate }) {
+export default function SkillCard({ skill, teacher, price, to, onEdit, onDeactivate }) {
   const basePaise = price?.basePrice ?? skill.basePrice ?? 0;
   const effectivePaise = price?.effectivePrice ?? basePaise;
   const isNewTeacher = Boolean(price?.isNewTeacher);
@@ -12,10 +13,22 @@ export default function SkillCard({ skill, teacher, price, onEdit, onDeactivate 
   const effectiveRupees = Math.round(effectivePaise / 100);
 
   return (
-    <div className="rounded-card border border-charcoal/15 bg-offwhite p-5">
+    <div
+      className={`rounded-card border border-charcoal/15 bg-offwhite p-5 ${
+        to ? 'hover:border-charcoal/40' : ''
+      }`}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-charcoal">{skill.name}</h3>
+          {to ? (
+            <h3 className="text-base font-semibold text-charcoal">
+              <Link to={to} className="hover:underline">
+                {skill.name}
+              </Link>
+            </h3>
+          ) : (
+            <h3 className="text-base font-semibold text-charcoal">{skill.name}</h3>
+          )}
           <p className="text-xs text-charcoal/60">
             {skill.category}
             {teacher?.name ? ` · ${teacher.name}` : ''}
@@ -45,8 +58,13 @@ export default function SkillCard({ skill, teacher, price, onEdit, onDeactivate 
           <span className="text-xs text-charcoal/70">· {formatDuration(skill.durationMinutes)}</span>
         </div>
 
-        {(onEdit || onDeactivate) && (
+        {(to || onEdit || onDeactivate) && (
           <div className="flex items-center gap-2">
+            {to && (
+              <Button variant="outline" to={to}>
+                View profile
+              </Button>
+            )}
             {onEdit && (
               <Button variant="outline" onClick={() => onEdit(skill)}>
                 Edit
