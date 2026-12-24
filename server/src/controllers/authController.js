@@ -12,8 +12,12 @@ function signToken(user) {
 }
 
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, role } = req.body;
   const normalizedEmail = email.trim().toLowerCase();
+
+  if (role !== undefined && role !== 'student' && role !== 'admin') {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Choose a valid role');
+  }
 
   const existing = await User.findOne({ email: normalizedEmail });
   if (existing) {
@@ -26,6 +30,7 @@ const register = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     passwordHash: password,
+    ...(role ? { role } : {}),
   });
 
   const token = signToken(user);

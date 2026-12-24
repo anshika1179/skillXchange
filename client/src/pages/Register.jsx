@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Input from '../components/common/Input';
+import Select from '../components/common/Select';
 import Button from '../components/common/Button';
 import useAuth from '../hooks/useAuth';
 
@@ -8,7 +9,7 @@ export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirmPassword: '' });
+  const [form, setForm] = useState({ name: '', email: '', role: 'student', password: '', confirmPassword: '' });
   const [fields, setFields] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +35,7 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      await register({ name: form.name, email: form.email, password: form.password });
+      await register({ name: form.name, email: form.email, role: form.role, password: form.password });
       navigate('/dashboard', { replace: true });
     } catch (err) {
       const errData = err.response?.data?.error;
@@ -84,6 +85,18 @@ export default function Register() {
             onChange={handleChange}
             error={fields.email}
             placeholder="you@college.edu"
+          />
+
+          <Select
+            id="role"
+            name="role"
+            label="Role"
+            value={form.role}
+            onChange={handleChange}
+            options={[
+              { value: 'student', label: 'Student' },
+              { value: 'admin', label: 'Admin' },
+            ]}
           />
 
           <Input
