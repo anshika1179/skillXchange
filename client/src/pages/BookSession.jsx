@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 import Spinner from '../components/common/Spinner';
-import SlotPicker from '../components/sessions/SlotPicker';
+import SlotPicker, { getTodayISTDate, } from '../components/sessions/SlotPicker';
 import BookingPanel from '../components/sessions/BookingPanel';
 import PriceBreakdown from '../components/payments/PriceBreakdown';
 import PayButton from '../components/payments/PayButton';
@@ -11,7 +11,7 @@ import api from '../api/axios';
 export default function BookSession() {
   const { skillId } = useParams();
   const [skillData, setSkillData] = useState(null);
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(getTodayISTDate);
   const [slots, setSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [loading, setLoading] = useState(true);
