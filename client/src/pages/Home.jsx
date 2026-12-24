@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
 import Spinner from '../components/common/Spinner';
 import api from '../api/axios';
 
@@ -60,11 +59,12 @@ export default function Home() {
     goToSearch(heroQuery);
   };
 
+  const placeholderCount = featured.length < 6 ? Math.min(3, 6 - featured.length) : 0;
+
   return (
-    <PageShell>
-      <div className="-mx-4 -my-8 bg-charcoal px-4 py-8 text-offwhite sm:px-6">
-        <div className="mx-auto max-w-5xl space-y-10">
-          <div className="rounded-[28px] bg-offwhite px-6 py-6 text-charcoal sm:px-10 sm:py-8">
+    <div className="min-h-screen w-full bg-charcoal text-offwhite">
+      <div className="mx-auto max-w-6xl space-y-10 px-4 py-6">
+        <div className="rounded-[28px] bg-offwhite px-6 py-6 text-charcoal sm:px-10 sm:py-8">
             <div className="flex items-center justify-between gap-4">
               <div className="hidden items-center gap-5 text-xs font-semibold text-charcoal/80 sm:flex">
                 <Link to="/search" className="hover:text-charcoal">
@@ -166,7 +166,7 @@ export default function Home() {
               <div className="mt-10 flex justify-center py-6">
                 <Spinner />
               </div>
-            ) : featured.length > 0 ? (
+            ) : (
               <div className="mt-10 flex snap-x gap-4 overflow-x-auto pb-2">
                 {featured.map((item) => {
                   const teacherId = item.teacher?.id || item.teacher?._id;
@@ -208,8 +208,22 @@ export default function Home() {
                     </Link>
                   );
                 })}
+                {Array.from({ length: placeholderCount }).map((_, idx) => (
+                  <Link
+                    key={`placeholder-${idx}`}
+                    to="/register"
+                    className="flex aspect-[3/4] w-44 shrink-0 snap-start flex-col justify-between rounded-card border border-offwhite/20 bg-charcoal p-4 text-offwhite hover:opacity-95"
+                  >
+                    <div className="flex justify-end">
+                      <span className="text-sm text-offwhite/70" aria-hidden="true">
+                        →
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-offwhite/90">Be the first to teach</p>
+                  </Link>
+                ))}
               </div>
-            ) : null}
+            )}
           </div>
 
           <section id="how-it-works" className="space-y-4 px-2">
@@ -226,8 +240,11 @@ export default function Home() {
               ))}
             </div>
           </section>
-        </div>
+
+          <p className="py-4 text-center text-xs text-offwhite/50">
+            SkillXchange · Students teaching students
+          </p>
       </div>
-    </PageShell>
+    </div>
   );
 }
