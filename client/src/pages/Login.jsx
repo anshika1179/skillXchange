@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import PageShell from '../components/layout/PageShell';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import useAuth from '../hooks/useAuth';
@@ -39,15 +38,21 @@ export default function Login() {
   };
 
   return (
-    <PageShell>
-      <div className="mx-auto max-w-md overflow-hidden rounded-card border border-charcoal/15 bg-offwhite">
-        <div className="bg-charcoal px-6 py-5 text-offwhite">
-          <h1 className="text-xl font-semibold">Sign in</h1>
-          <p className="mt-1 text-xs text-offwhite/80">Welcome back to SkillXchange</p>
-        </div>
+    <div className="flex min-h-screen w-full items-center justify-center bg-charcoal px-4 py-8">
+      <div className="w-full max-w-md rounded-[24px] bg-offwhite px-8 py-10 text-charcoal">
+        <Link to="/" className="font-serif text-lg font-semibold tracking-tight text-charcoal">
+          SkillXchange
+        </Link>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
-          {error && <p className="text-sm font-semibold text-charcoal">{error}</p>}
+        <h1 className="mt-4 font-serif text-2xl font-semibold text-charcoal">Welcome back</h1>
+        <p className="mt-1 text-sm text-charcoal/70">Sign in to manage your sessions and skills.</p>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {error && (
+            <div className="rounded-control border border-charcoal/30 px-3 py-2 text-sm font-semibold text-charcoal">
+              {error}
+            </div>
+          )}
 
           <Input
             id="email"
@@ -80,6 +85,6 @@ export default function Login() {
           </p>
         </form>
       </div>
-    </PageShell>
+    </div>
   );
 }

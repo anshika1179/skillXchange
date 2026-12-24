@@ -16,3 +16,12 @@ body {
 h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
 }
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--offwhite) inset;
+  -webkit-text-fill-color: var(--charcoal);
+  transition: background-color 9999s ease-out 0s;
+}
