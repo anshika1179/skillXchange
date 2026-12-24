@@ -88,6 +88,7 @@ export default function Search() {
                   skill={item.skill}
                   teacher={item.teacher}
                   price={item.price}
+                  to={item.teacher ? `/teachers/${item.teacher._id || item.teacher.id}` : `/book/${item.skill._id}`}
                 />
               ))}
             </div>
@@ -113,6 +114,7 @@ export default function Search() {
                   skill={item.skill}
                   teacher={item.teacher}
                   price={item.price}
+                  to={item.teacher ? `/teachers/${item.teacher._id || item.teacher.id}` : `/book/${item.skill._id}`}
                 />
               ))}
             </div>
