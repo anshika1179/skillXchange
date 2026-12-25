@@ -36,16 +36,36 @@ const createOrder = asyncHandler(async (req, res) => {
   }
 
   const afterBoost = Math.max(0, session.basePrice - (session.boostApplied || 0));
-  let discountAmount = session.discountApplied || 0;
-  if (!session.appliedDiscountId) {
+  let discountAmount = 0;
+  let appliedDiscountId = session.appliedDiscountId || null;
+
+  if (appliedDiscountId) {
+    const existingDiscount = await Discount.findOne({
+      _id: appliedDiscountId,
+      user: req.user._id,
+      status: 'active',
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    if (existingDiscount) {
+      discountAmount = Math.round((afterBoost * existingDiscount.percent) / 100);
+    } else {
+      appliedDiscountId = null;
+      session.appliedDiscountId = null;
+      session.discountApplied = null;
+    }
+  }
+
+  if (!appliedDiscountId) {
     const discount = await bestActiveDiscount(req.user._id);
     if (discount) {
       discountAmount = Math.round((afterBoost * discount.percent) / 100);
       session.discountApplied = discountAmount;
       session.appliedDiscountId = discount._id;
-      await session.save();
     }
+  } else if (session.discountApplied !== discountAmount) {
+    session.discountApplied = discountAmount;
   }
+  await session.save();
   const amount = Math.max(0, afterBoost - discountAmount);
 
   const order = await razorpayClient.createOrder({
@@ -106,6 +126,14 @@ const verify = asyncHandler(async (req, res) => {
     throw new ApiError(404, 'NOT_FOUND', 'Session not found');
   }
 
+  // Expire stale pending_payment session before confirming
+  const ttlCutoff = Date.now() - env.unpaidSessionTtlMinutes * 60 * 1000;
+  if (session.status === 'pending_payment' && new Date(session.createdAt).getTime() < ttlCutoff) {
+    session.status = 'expired';
+    session.slotHeld = null;
+    await session.save();
+  }
+
   if (session.status !== 'pending_payment') {
     payment.paymentId = paymentId;
     payment.signatureVerified = true;
@@ -157,7 +185,7 @@ const verify = asyncHandler(async (req, res) => {
 
   if (session.appliedDiscountId) {
     await Discount.findOneAndUpdate(
-      { _id: session.appliedDiscountId, status: 'active' },
+      { _id: session.appliedDiscountId, status: 'active', expiresAt: { $gt: new Date() } },
       { $set: { status: 'used', usedOnSession: session._id } }
     );
   }

@@ -110,6 +110,7 @@ describe('Admin settings, audit trail, and platform fee split', () => {
       reserveTotal: 0,
       payoutTotal: 0,
       refundTotal: 0,
+      retainedTotal: 0,
       sessionsPaid: 0,
       sessionsRefunded: 0,
     });
