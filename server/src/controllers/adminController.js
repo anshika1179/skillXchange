@@ -146,6 +146,7 @@ const revenueSummary = asyncHandler(async (req, res) => {
   let platformFeeTotal = 0;
   let payoutTotal = 0;
   let refundTotal = 0;
+  let retainedTotal = 0;
   let sessionsPaid = 0;
   let sessionsRefunded = 0;
 
@@ -158,7 +159,9 @@ const revenueSummary = asyncHandler(async (req, res) => {
       payoutTotal += p.teacherPayout || 0;
     } else {
       sessionsRefunded += 1;
-      refundTotal += p.refundAmount || 0;
+      const refund = p.refundAmount || 0;
+      refundTotal += refund;
+      retainedTotal += Math.max(0, (p.amount || 0) - refund);
     }
   }
 
@@ -171,6 +174,7 @@ const revenueSummary = asyncHandler(async (req, res) => {
     reserveTotal,
     payoutTotal,
     refundTotal,
+    retainedTotal,
     sessionsPaid,
     sessionsRefunded,
   });

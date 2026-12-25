@@ -24,7 +24,7 @@ function priceForSkill(skill, teacher, discount = null, settings = defaultSettin
 }
 
 async function issueDiscountForRating({ userId, ratingId, score, settings = defaultSettings }) {
-  const percent = settings.discountByScore[score] || 2;
+  const percent = settings.discountByScore[score] ?? 2;
   const expiresAt = new Date(Date.now() + settings.discountValidDays * 24 * 60 * 60 * 1000);
 
   return Discount.create({
