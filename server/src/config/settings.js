@@ -13,6 +13,8 @@ const defaults = {
   discountValidDays: numberFromEnv('DISCOUNT_VALID_DAYS', 30),
   discountByScore: { 5: 5, 4: 4, 3: 3, 2: 2, 1: 2 },
   platformFeePercent: numberFromEnv('PLATFORM_FEE_PERCENT', 100),
+  subscriptionPrice: numberFromEnv('SUBSCRIPTION_PRICE_PAISE', 9900),
+  subscriptionDiscountPercent: numberFromEnv('SUBSCRIPTION_DISCOUNT_PERCENT', 10),
 };
 
 async function loadSettings() {
@@ -35,6 +37,8 @@ async function loadSettings() {
     discountValidDays: doc.discountValidDays,
     discountByScore: doc.discountByScore,
     platformFeePercent: doc.platformFeePercent,
+    subscriptionPrice: defaults.subscriptionPrice,
+    subscriptionDiscountPercent: defaults.subscriptionDiscountPercent,
   };
 }
 
