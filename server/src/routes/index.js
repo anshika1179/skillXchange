@@ -9,6 +9,7 @@ const subscriptionRoutes = require('./subscriptionRoutes');
 const adminRoutes = require('./adminRoutes');
 const publicRoutes = require('./publicRoutes');
 const notificationRoutes = require('./notificationRoutes');
+const trialVideoRoutes = require('./trialVideoRoutes');
 
 const router = express.Router();
 
@@ -29,5 +30,6 @@ router.use('/subscriptions', subscriptionRoutes);
 router.use('/admin', adminRoutes);
 router.use('/public', publicRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/trial-video', trialVideoRoutes);
 
 module.exports = router;

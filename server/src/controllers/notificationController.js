@@ -1,9 +1,16 @@
 const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
+const { notifyStartingSoonForUser } = require('../services/sessionReminderService');
 const ApiError = require('../utils/apiError');
 const asyncHandler = require('../utils/asyncHandler');
 
 const listNotifications = asyncHandler(async (req, res) => {
+  try {
+    await notifyStartingSoonForUser(req.user._id);
+  } catch (err) {
+    console.error('Failed to generate starting-soon notifications:', err.message);
+  }
+
   const [notifications, unreadCount] = await Promise.all([
     Notification.find({ user: req.user._id })
       .sort({ createdAt: -1 })

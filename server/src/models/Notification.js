@@ -6,6 +6,7 @@ const NOTIFICATION_TYPES = [
   'session_cancelled',
   'session_rescheduled',
   'rating_received',
+  'session_starting_soon',
 ];
 
 const notificationSchema = new mongoose.Schema({

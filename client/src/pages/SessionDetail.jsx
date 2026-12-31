@@ -214,6 +214,36 @@ export default function SessionDetail() {
           endsAt={videoStatus?.endsAt}
         />
 
+        {session.status === 'confirmed' && (() => {
+          const now = Date.now();
+          const startMs = new Date(session.scheduledAt).getTime();
+          const endMs = startMs + Number(session.durationMinutes || 60) * 60 * 1000;
+          const isLive = now >= startMs && now < endMs;
+          const isStartingSoon = now < startMs && startMs - now <= 15 * 60 * 1000;
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4">
+              <div className="text-sm text-emerald-900">
+                <p className="font-semibold">
+                  {isLive
+                    ? 'Session is live now'
+                    : isStartingSoon
+                    ? 'Session starting soon'
+                    : 'Video call ready (payment verified)'}
+                </p>
+                <p className="text-xs text-emerald-800">
+                  Camera, microphone, and screen sharing are available in the live room.
+                </p>
+              </div>
+              <Button
+                to={`/trial-call?sessionId=${session._id}`}
+                className="bg-emerald-600 text-white hover:bg-emerald-500"
+              >
+                Join Video Call
+              </Button>
+            </div>
+          );
+        })()}
+
         {session.status === 'pending_payment' && !isTeacher && (
           <PayButton
             sessionId={session._id}

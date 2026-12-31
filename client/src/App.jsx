@@ -12,6 +12,7 @@ import TeacherProfile from './pages/TeacherProfile';
 import BookSession from './pages/BookSession';
 import Sessions from './pages/Sessions';
 import SessionDetail from './pages/SessionDetail';
+import TrialCall from './pages/TrialCall';
 import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 
@@ -76,6 +77,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <SessionDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/trial-call"
+            element={
+              <ProtectedRoute>
+                <TrialCall />
               </ProtectedRoute>
             }
           />

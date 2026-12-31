@@ -1,5 +1,5 @@
 const express = require('express');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { createSession, listMine, getOne, cancelSession, rescheduleSession, markAttendance } = require('../controllers/sessionController');
 const {
   joinVideo,

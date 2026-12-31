@@ -99,7 +99,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Link
             to="/profile"
             className="rounded-card border border-charcoal/15 bg-offwhite p-5 hover:border-charcoal/35"
@@ -117,6 +117,16 @@ export default function Dashboard() {
             <h2 className="text-base font-semibold text-charcoal">Find a Mentor</h2>
             <p className="mt-1 text-sm text-charcoal/70">
               Search peer skills and book a 1-on-1 session.
+            </p>
+          </Link>
+
+          <Link
+            to="/trial-call"
+            className="rounded-card border border-charcoal/15 bg-offwhite p-5 hover:border-charcoal/35"
+          >
+            <h2 className="text-base font-semibold text-charcoal">Video Call Room</h2>
+            <p className="mt-1 text-sm text-charcoal/70">
+              Join your paid session with HD video, audio, and screen sharing.
             </p>
           </Link>
         </div>

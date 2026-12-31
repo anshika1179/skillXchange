@@ -215,16 +215,6 @@ function getDayOfWeekForDateStr(dateStr, timeZone = 'Asia/Kolkata') {
   return getZonedDateInfo(noonUtc, timeZone).dayOfWeek;
 }
 
-function formatDateStrInTz(date, timeZone = 'Asia/Kolkata') {
-  return getZonedDateInfo(date, timeZone).dateStr;
-}
-
-function addDaysToDateStr(dateStr, days) {
-  const [year, month, day] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(year, month - 1, day + days, 12));
-  return dt.toISOString().slice(0, 10);
-}
-
 function getDayAvailability(availability, dayOfWeek) {
   const effective = getEffectiveAvailability(availability);
   return effective.find((entry) => entry.dayOfWeek === dayOfWeek);
