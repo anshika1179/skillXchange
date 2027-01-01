@@ -64,7 +64,7 @@ export default function Login() {
   };
 
   return (
-    <PageShell full>
+    <PageShell full footer={false}>
       <div className="split">
         <aside className="split__media">
           <figure className="split__photo">

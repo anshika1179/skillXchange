@@ -7,6 +7,9 @@ import ProfileMenu from './ProfileMenu';
 
 const POLL_INTERVAL_MS = 60000;
 
+// guest screens with no search in the header
+const NO_SEARCH = new Set(['/', '/login', '/register', '/forgot-password', '/reset-password']);
+
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -100,7 +103,7 @@ export default function Navbar() {
       <div className="site__in">
         <Link to="/" className="wordmark">skillxchange</Link>
 
-        {user || location.pathname !== '/' ? <HeaderSearch /> : <span aria-hidden="true" />}
+        {user || !NO_SEARCH.has(location.pathname) ? <HeaderSearch /> : <span aria-hidden="true" />}
 
         <div className="site__cta">
 
