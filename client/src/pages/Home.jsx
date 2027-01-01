@@ -14,6 +14,13 @@ const ICON_PROPS = {
   'aria-hidden': true,
 };
 
+const LOOP = [
+  { n: '01', t: 'Pick a skill' },
+  { n: '02', t: 'Learn from a mentor' },
+  { n: '03', t: 'Rate the session, 2-5% off the next booking' },
+  { n: '04', t: 'Teach your skill and earn' },
+];
+
 const CATEGORIES = [
   {
     name: 'Programming',
@@ -139,6 +146,18 @@ export default function Home() {
       </section>
 
       <section className="browse">
+        <div className="loop">
+          <p className="loop__line">Book as a learner, earn as a teacher.</p>
+          <ol className="loop__steps">
+            {LOOP.map((step) => (
+              <li key={step.n} className="loop__step">
+                <span className="loop__n">{step.n}</span>
+                <span className="loop__t">{step.t}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
         <div className="browse__head">
           <span className="rule" />
           <h2>Browse by skill</h2>
