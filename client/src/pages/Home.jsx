@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 
@@ -15,10 +15,11 @@ const ICON_PROPS = {
 };
 
 const LOOP = [
-  { n: '01', t: 'Pick a skill' },
-  { n: '02', t: 'Learn from a mentor' },
-  { n: '03', t: 'Rate the session, 2-5% off the next booking' },
-  { n: '04', t: 'Teach your skill and earn' },
+  { n: '01', t: 'Pick a skill to learn' },
+  { n: '02', t: 'Pick a mentor for that skill' },
+  { n: '03', t: 'Book a session' },
+  { n: '04', t: 'Give feedback' },
+  { n: '05', t: 'Get 2-5% off the next booking' },
 ];
 
 const CATEGORIES = [
@@ -43,6 +44,17 @@ const CATEGORIES = [
     ),
   },
   {
+    name: 'Thinking',
+    hint: 'Logic, puzzles and structured reasoning',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M12 3a6 6 0 0 0-3.4 10.9V16h6.8v-2.1A6 6 0 0 0 12 3z" />
+        <path d="M9.6 19h4.8" />
+        <path d="M10.4 21.5h3.2" />
+      </svg>
+    ),
+  },
+  {
     name: 'Maths',
     hint: 'Linear algebra and exam prep',
     icon: (
@@ -52,23 +64,38 @@ const CATEGORIES = [
     ),
   },
   {
-    name: 'Music',
-    hint: 'Guitar, chords and first songs',
+    name: 'Computer Network',
+    hint: 'Networks, protocols and addressing',
     icon: (
       <svg {...ICON_PROPS}>
-        <circle cx="7" cy="18" r="2.6" />
-        <circle cx="17" cy="15" r="2.6" />
-        <path d="M9.6 18V7l10-2v10" />
+        <circle cx="12" cy="5" r="2.4" />
+        <circle cx="5" cy="18" r="2.4" />
+        <circle cx="19" cy="18" r="2.4" />
+        <path d="M12 7.4v3.4M12 10.8 6.4 15.7M12 10.8l5.6 4.9" />
       </svg>
     ),
   },
   {
-    name: 'Photography',
-    hint: 'Portrait light and editing',
+    name: 'Operating System',
+    hint: 'Processes, memory and scheduling',
     icon: (
       <svg {...ICON_PROPS}>
-        <path d="M3 8.5h3l1.6-2.2h8.8L18 8.5h3v10H3z" />
-        <circle cx="12" cy="13" r="3.2" />
+        <rect x="3" y="4" width="18" height="16" rx="2.4" />
+        <path d="M3 8.6h18" />
+        <path d="m7.4 12.4 2 2-2 2" />
+        <path d="M12 16.4h4.4" />
+      </svg>
+    ),
+  },
+  {
+    name: 'Quant Reasoning',
+    hint: 'Aptitude, numbers and speed',
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4 20V11" />
+        <path d="M10 20V5" />
+        <path d="M16 20v-6" />
+        <path d="M22 20H2" />
       </svg>
     ),
   },
@@ -77,6 +104,86 @@ const CATEGORIES = [
 export default function Home() {
   const navigate = useNavigate();
   const [heroQuery, setHeroQuery] = useState('');
+  const stageRef = useRef(null);
+  const loopRef = useRef(null);
+  const stackRef = useRef(null);
+  const tailRef = useRef(null);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    const loop = loopRef.current;
+    if (!stage || !loop) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduced.matches) return;
+
+    loop.classList.add('is-live');
+    let frame = 0;
+
+    const place = () => {
+      const centred = Math.round((window.innerHeight - loop.offsetHeight) / 2);
+      loop.style.setProperty('--pin', `${Math.max(88, centred)}px`);
+    };
+
+    const paint = () => {
+      frame = 0;
+      const rect = stage.getBoundingClientRect();
+      const travel = Math.max(1, rect.height - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, -rect.top / travel));
+      loop.style.setProperty('--p', progress.toFixed(3));
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(paint);
+    };
+
+    place();
+    paint();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', place);
+    window.addEventListener('resize', onScroll);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const stack = stackRef.current;
+    const tail = tailRef.current;
+    if (!stack || !tail) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const size = () => {
+      const cards = stack.querySelectorAll('.browsecard');
+      if (reduced.matches || cards.length < 2) {
+        tail.style.height = '0px';
+        return;
+      }
+      const first = cards[0];
+      const last = cards[cards.length - 1];
+      const gap = parseFloat(getComputedStyle(stack).rowGap) || 0;
+      const step =
+        (parseFloat(getComputedStyle(cards[1]).top) || 0) -
+        (parseFloat(getComputedStyle(first).top) || 0);
+      const travel = last.offsetTop - first.offsetTop - step * (cards.length - 1);
+      tail.style.height = `${Math.max(0, Math.round(travel + gap))}px`;
+    };
+
+    size();
+    window.addEventListener('resize', size);
+    const onMotion = () => size();
+    reduced.addEventListener('change', onMotion);
+
+    return () => {
+      window.removeEventListener('resize', size);
+      reduced.removeEventListener('change', onMotion);
+    };
+  }, []);
 
   const handleHeroSearch = (e) => {
     e.preventDefault();
@@ -146,38 +253,48 @@ export default function Home() {
       </section>
 
       <section className="browse">
-        <div className="loop">
-          <p className="loop__line">Book as a learner, earn as a teacher.</p>
-          <ol className="loop__steps">
-            {LOOP.map((step) => (
-              <li key={step.n} className="loop__step">
-                <span className="loop__n">{step.n}</span>
-                <span className="loop__t">{step.t}</span>
-              </li>
-            ))}
-          </ol>
+        <div className="loopstage" ref={stageRef}>
+          <div className="loop" ref={loopRef}>
+            <p className="loop__line">Book as a learner, earn as a teacher.</p>
+            <ol className="loop__steps">
+              {LOOP.map((step, i) => (
+                <li
+                  key={step.n}
+                  className="loop__step"
+                  style={{ '--s': (i * 0.14).toFixed(2) }}
+                >
+                  <span className="loop__n">{step.n}</span>
+                  <span className="loop__t">{step.t}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
 
         <div className="browse__head">
           <span className="rule" />
-          <h2>Browse by skill</h2>
+          <h2>Browse by skill or by username</h2>
         </div>
 
-        <div className="browse__grid">
-          {CATEGORIES.map((cat) => (
+        <div className="stack" ref={stackRef}>
+          {CATEGORIES.map((cat, i) => (
             <Link
               key={cat.name}
               to={`/search?q=${encodeURIComponent(cat.name)}`}
               className="browsecard"
+              style={{ '--i': i }}
             >
               <span className="browsecard__icon">{cat.icon}</span>
-              <span className="browsecard__name">{cat.name}</span>
-              <span className="browsecard__hint">{cat.hint}</span>
+              <span className="browsecard__body">
+                <span className="browsecard__name">{cat.name}</span>
+                <span className="browsecard__hint">{cat.hint}</span>
+              </span>
               <span className="browsecard__arrow" aria-hidden="true">
                 →
               </span>
             </Link>
           ))}
+          <div className="stack__tail" ref={tailRef} aria-hidden="true" />
         </div>
       </section>
     </PageShell>
