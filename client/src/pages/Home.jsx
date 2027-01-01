@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
+import Faq from '../components/Faq';
 
 const ICON_PROPS = {
   width: 20,
@@ -323,6 +324,7 @@ export default function Home() {
           </div>
         </div>
 
+        <div className="browse__lower">
         <div className="browse__head">
           <span className="rule" />
           <h2>Browse by skill or by username</h2>
@@ -362,7 +364,10 @@ export default function Home() {
           </div>
           <div className="stack__tail" ref={tailRef} aria-hidden="true" />
         </div>
+        </div>
       </section>
+
+      <Faq />
     </PageShell>
   );
 }
