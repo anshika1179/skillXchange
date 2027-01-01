@@ -129,22 +129,18 @@
 
 /* the learn/earn block: pinned while the four steps come in left to right */
 .loopstage{position:relative;height:200vh;margin-bottom:36px}
-.loopstage::before{content:"";position:absolute;left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);top:0;height:100vh;background:url('/img/hero/hero-2.jpg') center 30%/cover no-repeat;filter:grayscale(1);opacity:.12;mask-image:linear-gradient(180deg,transparent 0,#000 26% 74%,transparent 100%);pointer-events:none}
-.loop{position:sticky;z-index:1;top:var(--pin,calc(81px + 7vh));color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:26px;padding:36px 40px 40px;--p:0}
+.loopstage::before{content:"";position:absolute;left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);top:0;height:100vh;background:url('/img/hero/hero-1.jpg') center 40%/cover no-repeat;filter:grayscale(1) blur(11px);opacity:.14;mask-image:linear-gradient(180deg,transparent 0,#000 26% 74%,transparent 100%);pointer-events:none}
+.loop{--lpT:36px;--lpX:40px;--lpB:40px;--lr:26px;position:sticky;z-index:1;top:var(--pin,calc(81px + 7vh));color:var(--ink);background:var(--cream);border:1px solid var(--line);border-radius:var(--lr);padding:var(--lpT) var(--lpX) var(--lpB);--p:0}
 .loop__inner{display:grid}
-.loop__scratch{grid-area:1/1;align-self:start;position:relative}
+.loop__line--ghost{grid-area:1/1;align-self:start;visibility:hidden}
+.loop__sheet{position:absolute;inset:0;filter:drop-shadow(-7px 0 10px rgba(59,27,54,.16))}
+.loop__paper{position:absolute;inset:0;box-sizing:border-box;background:var(--card);border-radius:var(--lr);padding:var(--lpT) var(--lpX) var(--lpB);clip-path:var(--tear)}
 .loop__line{font-family:var(--ff-display);font-weight:800;font-size:108px;line-height:1.02;letter-spacing:-.05em;margin:0}
 .loop__steps{grid-area:1/1;align-self:center;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;margin:0;padding:0}
 .loop__step{display:flex;flex-direction:column;gap:9px;border-left:1px solid var(--line);padding-left:16px}
 .loop__step:first-child{border-left:0;padding-left:0}
 .loop__n{font-family:var(--ff-mono);font-weight:700;font-size:10px;letter-spacing:.18em;color:var(--accent)}
 .loop__t{font-size:14px;line-height:1.45;color:var(--ink)}
-/* the scratch-card rub: white marks sweep across the line until it is gone */
-.scratch{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.loop.is-live .scratch path{stroke:var(--card);stroke-width:calc(var(--sw,8) * var(--swk,1));fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:calc(1 - clamp(0,(var(--p,0) - var(--k,1)) * 6,1))}
-.loop.is-live .scratch ellipse{fill:var(--card);opacity:clamp(0,(var(--p,0) - var(--k,1)) * 14,1)}
-.loop.is-live .scratch{opacity:clamp(0,(0.62 - var(--p,0)) * 14,1)}
-.loop.is-live .loop__line{opacity:clamp(0,(0.55 - var(--p,0)) * 18,1)}
 .loop.is-live .loop__step{
   opacity:clamp(0,(var(--p) - var(--s)) * 4,1);
   transform:translateX(calc((1 - clamp(0,(var(--p) - var(--s)) * 4,1)) * -30px));
@@ -156,7 +152,7 @@
 
 /* the cards stack: each one sticks a little lower than the one before */
 .stack{position:relative;display:grid;gap:16px}
-.stack::before{content:"";position:absolute;left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);top:-30px;bottom:-40px;background:url('/img/hero/hero-4.jpg') center 40%/cover no-repeat;filter:grayscale(1);opacity:.1;mask-image:linear-gradient(180deg,transparent 0,#000 20% 82%,transparent 100%);pointer-events:none}
+.stack::before{content:"";position:absolute;left:calc(var(--pad) * -1);right:calc(var(--pad) * -1);top:-30px;bottom:-40px;background:url('/img/hero/hero-4.jpg') center 40%/cover no-repeat;filter:grayscale(1) blur(9px);opacity:.12;mask-image:linear-gradient(180deg,transparent 0,#000 20% 82%,transparent 100%);pointer-events:none}
 .stack__tail{height:0}
 .browsecard{--step:16px;position:sticky;z-index:1;color:var(--ink);top:calc(var(--top,97px) + var(--i) * var(--step));display:flex;align-items:center;gap:22px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 26px;box-shadow:0 -12px 32px -26px rgba(42,18,38,.6);transition:border-color .25s var(--ease),box-shadow .25s var(--ease)}
 a.browsecard:hover{border-color:var(--line-2);box-shadow:0 -14px 34px -24px rgba(42,18,38,.6)}
@@ -174,7 +170,7 @@ a.browsecard:hover .browsecard__arrow{color:var(--accent);transform:translateX(3
 @media (max-width:1024px){
   .browse{padding:64px var(--pad) 96px}
   .loopstage{height:185vh}
-  .loop{padding:26px}
+  .loop{--lpT:26px;--lpX:26px;--lpB:26px}
   .loop__line{font-size:72px}
   .loop__steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
   .loop__step:nth-child(odd){border-left:0;padding-left:0}
@@ -185,7 +181,7 @@ a.browsecard:hover .browsecard__arrow{color:var(--accent);transform:translateX(3
 @media (max-width:640px){
   .browse{padding:52px var(--pad) 80px}
   .loopstage{height:175vh}
-  .loop{padding:22px;border-radius:20px;--swk:.6}
+  .loop{--lpT:22px;--lpX:22px;--lpB:22px;--lr:20px}
   .loop__line{font-size:60px}
   .loop__steps{grid-template-columns:1fr;gap:14px}
   .loop__step{border-left:0;padding-left:0}
@@ -201,13 +197,7 @@ a.browsecard:hover .browsecard__arrow{color:var(--accent);transform:translateX(3
 @media (prefers-reduced-motion: reduce){
   .loopstage{height:auto;margin-bottom:52px}
   .loop{position:static}
-  /* the scratch-card rub: white marks sweep across the line until it is gone */
-.scratch{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.loop.is-live .scratch path{stroke:var(--card);stroke-width:calc(var(--sw,8) * var(--swk,1));fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:calc(1 - clamp(0,(var(--p,0) - var(--k,1)) * 6,1))}
-.loop.is-live .scratch ellipse{fill:var(--card);opacity:clamp(0,(var(--p,0) - var(--k,1)) * 14,1)}
-.loop.is-live .scratch{opacity:clamp(0,(0.62 - var(--p,0)) * 14,1)}
-.loop.is-live .loop__line{opacity:clamp(0,(0.55 - var(--p,0)) * 18,1)}
-.loop.is-live .loop__step{opacity:1;transform:none}
+  .loop.is-live .loop__step{opacity:1;transform:none}
   .browsecard{position:static;box-shadow:none}
   .stack__tail{display:none}
 }

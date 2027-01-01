@@ -22,9 +22,9 @@ const LOOP = [
   { n: '05', t: 'Get 2-5% off the next booking' },
 ];
 
-// rough scratch marks that rub the big line off as the section scrolls
-const SCRATCH = (() => {
-  let seed = 20270101;
+// ragged torn edge: the sheet rips away as the section scrolls
+const TEAR = (() => {
+  let seed = 7717;
   const rnd = () => {
     seed = (seed + 0x6d2b79f5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -32,40 +32,18 @@ const SCRATCH = (() => {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 
-  const strokes = [];
-  for (let i = 0; i < 120; i += 1) {
-    const y = 18 + rnd() * 264;
-    const len = 130 + rnd() * 190;
-    const x0 = rnd() * (1000 - len);
-    const flip = rnd() < 0.22;
-    const pts = [];
-    for (let s = 0; s <= 7; s += 1) {
-      const along = flip ? len - (len * s) / 7 : (len * s) / 7;
-      pts.push(`${Math.round(x0 + along)},${Math.round(y + (rnd() - 0.5) * 9)}`);
-    }
-    strokes.push({
-      d: `M${pts.join(' L')}`,
-      w: 6 + rnd() * 11,
-      o: rnd() < 0.25 ? 0.55 : 1,
-      k: (0.22 + (x0 / 1000) * 0.3 + rnd() * 0.05).toFixed(3),
-    });
+  const edge = [];
+  const steps = 46;
+  let y = 0;
+  for (let i = 0; i <= steps; i += 1) {
+    const bite = rnd();
+    const amp = bite > 0.86 ? 6.5 : bite > 0.55 ? 3.2 : 1.4;
+    const j = (rnd() - 0.5) * 2 * amp;
+    edge.push(`calc(var(--w, 0) * 100% + ${j.toFixed(2)}%) ${y.toFixed(2)}%`);
+    y += 100 / steps + (rnd() - 0.5) * 1.2;
   }
 
-  const flakes = [];
-  for (let i = 0; i < 70; i += 1) {
-    const cx = Math.round(rnd() * 1000);
-    const cy = Math.round(12 + rnd() * 276);
-    flakes.push({
-      cx,
-      cy,
-      rx: Math.round(4 + rnd() * 7),
-      ry: Math.round(1.4 + rnd() * 2.6),
-      rot: Math.round(rnd() * 180),
-      k: (0.22 + rnd() * 0.34).toFixed(3),
-    });
-  }
-
-  return { strokes, flakes };
+  return `polygon(${edge.join(', ')}, 100% 100%, 100% 0)`;
 })();
 
 const CATEGORIES = [
@@ -177,6 +155,7 @@ export default function Home() {
       const travel = Math.max(1, rect.height - window.innerHeight);
       const progress = Math.min(1, Math.max(0, -rect.top / travel));
       loop.style.setProperty('--p', progress.toFixed(3));
+      loop.style.setProperty('--w', (Math.min(1, Math.max(0, (progress - 0.22) / 0.36)) * 1.1).toFixed(3));
     };
 
     const onScroll = () => {
@@ -320,42 +299,20 @@ export default function Home() {
         <div className="loopstage" ref={stageRef}>
           <div className="loop" ref={loopRef}>
             <div className="loop__inner">
-            <div className="loop__scratch">
-              <p className="loop__line">Book as a learner, earn as a teacher.</p>
-              <svg
-                className="scratch"
-                viewBox="0 0 1000 300"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                {SCRATCH.strokes.map((stroke) => (
-                  <path
-                    key={stroke.d}
-                    d={stroke.d}
-                    pathLength="1"
-                    vectorEffect="non-scaling-stroke"
-                    style={{ '--k': stroke.k, '--sw': stroke.w, opacity: stroke.o }}
-                  />
-                ))}
-                {SCRATCH.flakes.map((flake) => (
-                  <ellipse
-                    key={`${flake.cx}-${flake.cy}-${flake.rot}`}
-                    cx={flake.cx}
-                    cy={flake.cy}
-                    rx={flake.rx}
-                    ry={flake.ry}
-                    transform={`rotate(${flake.rot} ${flake.cx} ${flake.cy})`}
-                    style={{ '--k': flake.k }}
-                  />
-                ))}
-              </svg>
+            <p className="loop__line loop__line--ghost" aria-hidden="true">
+              Book as a learner, earn as a teacher.
+            </p>
+            <div className="loop__sheet">
+              <div className="loop__paper" style={{ '--tear': TEAR }}>
+                <p className="loop__line">Book as a learner, earn as a teacher.</p>
+              </div>
             </div>
             <ol className="loop__steps">
               {LOOP.map((step, i) => (
                 <li
                   key={step.n}
                   className="loop__step"
-                  style={{ '--s': (0.56 + i * 0.05).toFixed(2) }}
+                  style={{ '--s': (0.58 + i * 0.05).toFixed(2) }}
                 >
                   <span className="loop__n">{step.n}</span>
                   <span className="loop__t">{step.t}</span>
