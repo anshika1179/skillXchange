@@ -131,6 +131,7 @@ export default function Home() {
       const travel = Math.max(1, rect.height - window.innerHeight);
       const progress = Math.min(1, Math.max(0, -rect.top / travel));
       loop.style.setProperty('--p', progress.toFixed(3));
+      loop.style.setProperty('--w', Math.min(1, Math.max(0, (progress - 0.22) / 0.28)).toFixed(3));
     };
 
     const onScroll = () => {
@@ -160,28 +161,46 @@ export default function Home() {
 
     const size = () => {
       const cards = stack.querySelectorAll('.browsecard');
+      if (!cards.length) return;
+
       if (reduced.matches || cards.length < 2) {
+        stack.style.removeProperty('--top');
         tail.style.height = '0px';
         return;
       }
-      const first = cards[0];
-      const last = cards[cards.length - 1];
+
+      const step = parseFloat(getComputedStyle(cards[0]).getPropertyValue('--step')) || 16;
       const gap = parseFloat(getComputedStyle(stack).rowGap) || 0;
-      const step =
-        (parseFloat(getComputedStyle(cards[1]).top) || 0) -
-        (parseFloat(getComputedStyle(first).top) || 0);
-      const travel = last.offsetTop - first.offsetTop - step * (cards.length - 1);
-      tail.style.height = `${Math.max(0, Math.round(travel + gap))}px`;
+      const last = cards[cards.length - 1];
+      let tallest = 0;
+      let sum = 0;
+      cards.forEach((card) => {
+        tallest = Math.max(tallest, card.offsetHeight);
+        sum += card.offsetHeight;
+      });
+
+      const vh = window.innerHeight;
+      const pile = step * (cards.length - 1) + tallest;
+      const pin = Math.max(96, Math.round((vh - pile) / 2));
+      stack.style.setProperty('--top', `${pin}px`);
+
+      // smallest tail that still lets the last card reach its pinned top
+      tail.style.height = '0px';
+      const stackTop = stack.getBoundingClientRect().top + window.scrollY;
+      const lastTop = stackTop + sum - last.offsetHeight + gap * (cards.length - 1);
+      const needs = lastTop - (pin + step * (cards.length - 1));
+      const has = document.documentElement.scrollHeight - vh;
+      tail.style.height = `${Math.max(0, Math.round(needs - has + 4))}px`;
     };
 
     size();
     window.addEventListener('resize', size);
-    const onMotion = () => size();
-    reduced.addEventListener('change', onMotion);
+    reduced.addEventListener('change', size);
+    if (document.fonts) document.fonts.ready.then(size).catch(() => {});
 
     return () => {
       window.removeEventListener('resize', size);
-      reduced.removeEventListener('change', onMotion);
+      reduced.removeEventListener('change', size);
     };
   }, []);
 
@@ -255,19 +274,21 @@ export default function Home() {
       <section className="browse">
         <div className="loopstage" ref={stageRef}>
           <div className="loop" ref={loopRef}>
+            <div className="loop__inner">
             <p className="loop__line">Book as a learner, earn as a teacher.</p>
             <ol className="loop__steps">
               {LOOP.map((step, i) => (
                 <li
                   key={step.n}
                   className="loop__step"
-                  style={{ '--s': (i * 0.14).toFixed(2) }}
+                  style={{ '--s': (0.46 + i * 0.05).toFixed(2) }}
                 >
                   <span className="loop__n">{step.n}</span>
                   <span className="loop__t">{step.t}</span>
                 </li>
               ))}
             </ol>
+            </div>
           </div>
         </div>
 
@@ -294,6 +315,20 @@ export default function Home() {
               </span>
             </Link>
           ))}
+          <div
+            className="browsecard browsecard--end"
+            style={{ '--i': CATEGORIES.length }}
+          >
+            <span className="browsecard__icon">
+              <svg {...ICON_PROPS}>
+                <path d="M12 6v12" />
+                <path d="M6 12h12" />
+              </svg>
+            </span>
+            <span className="browsecard__body">
+              <span className="browsecard__name">and many more...</span>
+            </span>
+          </div>
           <div className="stack__tail" ref={tailRef} aria-hidden="true" />
         </div>
       </section>
