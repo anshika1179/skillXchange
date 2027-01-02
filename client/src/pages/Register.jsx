@@ -72,7 +72,7 @@ export default function Register() {
                 value={form.name}
                 onChange={handleChange}
                 error={fields.name}
-                placeholder="Anshika Rai"
+                placeholder="Alex Morgan"
               />
 
               <Input
@@ -83,7 +83,7 @@ export default function Register() {
                 value={form.email}
                 onChange={handleChange}
                 error={fields.email}
-                placeholder="you@college.edu"
+                placeholder="alex@example.com"
               />
 
               <Input

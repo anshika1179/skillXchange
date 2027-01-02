@@ -45,6 +45,17 @@ export default function Profile() {
     loadProfile();
   }, []);
 
+  useEffect(() => {
+    if (!editingSkill) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setEditingSkill(null);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [editingSkill]);
+
   const handleSaveSkill = async (payload) => {
     if (editingSkill) {
       const { data } = await api.patch(`/skills/${editingSkill._id}`, payload);
@@ -152,13 +163,11 @@ export default function Profile() {
                 )}
               </div>
 
-              {(showForm || editingSkill) && (
+              {showForm && (
                 <SkillForm
-                  initial={editingSkill}
                   onSubmit={handleSaveSkill}
                   onCancel={() => {
                     setShowForm(false);
-                    setEditingSkill(null);
                   }}
                 />
               )}
@@ -236,6 +245,41 @@ export default function Profile() {
             message={availabilityMsg}
             onClearMessage={() => setAvailabilityMsg({ type: '', text: '' })}
           />
+        )}
+
+        {editingSkill && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-skill-modal-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setEditingSkill(null);
+            }}
+          >
+            <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-card bg-card shadow-xl">
+              <div className="flex items-center justify-between border-b border-line px-6 py-4">
+                <h2 id="edit-skill-modal-title" className="text-lg font-semibold text-ink">
+                  Edit course
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setEditingSkill(null)}
+                  aria-label="Close modal"
+                  className="rounded-md px-2 py-1 text-sm text-muted hover:text-ink"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="p-2">
+                <SkillForm
+                  initial={editingSkill}
+                  onSubmit={handleSaveSkill}
+                  onCancel={() => setEditingSkill(null)}
+                />
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </PageShell>

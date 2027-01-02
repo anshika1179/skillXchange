@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PageShell from '../components/layout/PageShell';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
@@ -20,9 +20,6 @@ const ROLE_OPTIONS = [
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const fromState = location.state?.from;
-  const from = fromState ? `${fromState.pathname}${fromState.search || ''}` : '/dashboard';
 
   const [form, setForm] = useState({ email: '', password: '' });
   const [role, setRole] = useState('');
@@ -55,7 +52,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await login({ email: form.email, password: form.password });
-      navigate(from, { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error?.message || 'Invalid email or password');
     } finally {

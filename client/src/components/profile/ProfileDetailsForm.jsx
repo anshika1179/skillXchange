@@ -233,7 +233,7 @@ export default function ProfileDetailsForm({ user, onSaved }) {
             value={form.name}
             onChange={handleChange}
             error={fields.name}
-            placeholder="Anshika Rai"
+            placeholder="Alex Morgan"
           />
 
           <Input
@@ -243,7 +243,7 @@ export default function ProfileDetailsForm({ user, onSaved }) {
             value={form.username}
             onChange={handleChange}
             error={fields.username}
-            placeholder="anshika_04"
+            placeholder="alex_morgan"
           />
 
           <div className="space-y-1">

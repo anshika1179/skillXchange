@@ -14,3 +14,13 @@ body {
 #root {
   min-height: 100vh;
 }
+
+/* Hide visible scrollbars while preserving scroll behavior */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
